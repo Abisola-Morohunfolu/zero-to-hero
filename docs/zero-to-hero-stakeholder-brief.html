@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zero to Hero Stakeholder Brief</title>
+    <style>
+      body {
+        font-family: "Aptos", "Helvetica Neue", Arial, sans-serif;
+        color: #1f2933;
+        margin: 48px;
+        line-height: 1.5;
+        font-size: 12pt;
+      }
+
+      h1,
+      h2,
+      h3 {
+        color: #102a43;
+        margin-bottom: 0.3em;
+      }
+
+      h1 {
+        font-size: 24pt;
+        margin-top: 0;
+      }
+
+      h2 {
+        font-size: 17pt;
+        margin-top: 1.6em;
+        border-bottom: 1px solid #d9e2ec;
+        padding-bottom: 6px;
+      }
+
+      h3 {
+        font-size: 13pt;
+        margin-top: 1.2em;
+      }
+
+      p {
+        margin: 0.45em 0 0.8em;
+      }
+
+      ul,
+      ol {
+        margin-top: 0.35em;
+        margin-bottom: 0.9em;
+      }
+
+      li {
+        margin-bottom: 0.3em;
+      }
+
+      .muted {
+        color: #52606d;
+      }
+
+      .callout {
+        background: #f0f4f8;
+        border-left: 4px solid #3e7cb1;
+        padding: 12px 14px;
+        margin: 16px 0;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 12px 0 18px;
+      }
+
+      th,
+      td {
+        border: 1px solid #d9e2ec;
+        padding: 9px 10px;
+        vertical-align: top;
+      }
+
+      th {
+        background: #f0f4f8;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Zero to Hero Stakeholder Brief</h1>
+    <p class="muted"><strong>Date:</strong> April 13, 2026</p>
+    <p class="muted"><strong>Purpose:</strong> Share the recommended MVP direction, what needs to be done before and during build, and the questions that must be answered by stakeholders, candidate users, and recruiter users.</p>
+
+    <div class="callout">
+      <strong>Recommended MVP position:</strong> Zero to Hero should launch as a trust-first career readiness and opportunity platform for international students and early-career migrants entering the UK job market, while giving recruiters access to better-structured, better-signaled talent.
+    </div>
+
+    <h2>1. What Zero to Hero Should Be</h2>
+    <p>Zero to Hero should not launch as a broad social network or a fully automated talent marketplace. The strongest first version is a focused product that helps candidates settle, become opportunity-ready, and present proof of readiness to employers.</p>
+    <p>The product should solve three connected problems:</p>
+    <ol>
+      <li>Help new arrivals navigate key UK relocation tasks.</li>
+      <li>Help candidates become job-ready through structured tasks and profile completion.</li>
+      <li>Help recruiters identify stronger early-career candidates with less screening effort.</li>
+    </ol>
+
+    <h2>2. Core Users</h2>
+    <h3>Candidate user</h3>
+    <p>An international student, graduate, or recent migrant who needs relocation guidance, employability support, and access to relevant roles.</p>
+
+    <h3>Recruiter user</h3>
+    <p>A recruiter or hiring manager looking for early-career candidates with clearer signals around profile quality, work status, and readiness.</p>
+
+    <h3>Internal admin or operations user</h3>
+    <p>An internal team member responsible for moderation, content operations, candidate verification, and platform support.</p>
+
+    <h2>3. What Needs To Be Done</h2>
+    <p>The work should be handled in a small number of practical workstreams. The goal is to get to a pilot-ready MVP rather than overbuild the first release.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Workstream</th>
+          <th>What needs to be done</th>
+          <th>Expected output</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Product definition</td>
+          <td>Confirm target segment, market focus, success criteria, MVP boundary, and non-MVP features.</td>
+          <td>Approved product scope and decision log.</td>
+        </tr>
+        <tr>
+          <td>User research</td>
+          <td>Interview candidate and recruiter users to validate pain points, readiness signals, and workflow expectations.</td>
+          <td>Research findings and refined feature priorities.</td>
+        </tr>
+        <tr>
+          <td>UX and content design</td>
+          <td>Design onboarding, dashboards, opportunities, recruiter review flows, and relocation content structure.</td>
+          <td>Wireframes, content outline, and clickable MVP screens.</td>
+        </tr>
+        <tr>
+          <td>Candidate MVP</td>
+          <td>Build candidate onboarding, profile, readiness dashboard, relocation hub, opportunities hub, and application tracking.</td>
+          <td>Usable candidate journey from sign-up to application.</td>
+        </tr>
+        <tr>
+          <td>Recruiter MVP</td>
+          <td>Build recruiter onboarding, company profile, vacancy creation, candidate directory, shortlist flow, and simple pipeline.</td>
+          <td>Usable recruiter journey from sign-up to shortlist.</td>
+        </tr>
+        <tr>
+          <td>Trust and operations</td>
+          <td>Define verification workflow, moderation process, notifications, and admin handling for pilot support.</td>
+          <td>Operational rules and basic admin tooling.</td>
+        </tr>
+        <tr>
+          <td>Analytics and pilot readiness</td>
+          <td>Instrument funnel metrics, shortlist metrics, and key drop-off points before launch.</td>
+          <td>Pilot dashboard and launch checklist.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. Recommended MVP Scope</h2>
+    <h3>Candidate-facing MVP</h3>
+    <ul>
+      <li>Role-based sign-up and onboarding</li>
+      <li>Candidate profile with education, skills, experience, location, and work-status fields</li>
+      <li>CV upload</li>
+      <li>Readiness dashboard with visible next steps</li>
+      <li>UK relocation support hub with structured checklist content</li>
+      <li>Opportunities hub with filters for role type and location</li>
+      <li>Job detail and application tracking</li>
+      <li>Basic verification status and readiness score</li>
+    </ul>
+
+    <h3>Recruiter-facing MVP</h3>
+    <ul>
+      <li>Recruiter sign-up and company profile setup</li>
+      <li>Vacancy creation and vacancy management</li>
+      <li>Candidate directory with filtering</li>
+      <li>Candidate review page with readiness and verification context</li>
+      <li>Shortlist and simple hiring pipeline</li>
+    </ul>
+
+    <h3>Shared platform and admin MVP</h3>
+    <ul>
+      <li>Authentication and role-based permissions</li>
+      <li>Notification system</li>
+      <li>Admin moderation for recruiter accounts and vacancies</li>
+      <li>Candidate verification review</li>
+      <li>Basic reporting and pilot analytics</li>
+    </ul>
+
+    <h3>Features that should stay out of the first MVP</h3>
+    <ul>
+      <li>Complex AI matching as a dependency for basic product value</li>
+      <li>Full community or social feed</li>
+      <li>Deep training academy with complex assessment logic</li>
+      <li>Native video interviews</li>
+      <li>Advanced messaging with attachments and heavy moderation burden</li>
+      <li>Complex subscription billing if manual invoicing is sufficient for pilot customers</li>
+    </ul>
+
+    <h2>5. Suggested Screen Set For The MVP</h2>
+    <ol>
+      <li>Landing page and role entry</li>
+      <li>Candidate onboarding</li>
+      <li>Candidate dashboard</li>
+      <li>Relocation support hub</li>
+      <li>Opportunities hub</li>
+      <li>Job detail page</li>
+      <li>Candidate profile and readiness zone</li>
+      <li>Application tracker</li>
+      <li>Recruiter onboarding and company setup</li>
+      <li>Recruiter dashboard</li>
+      <li>Vacancy builder</li>
+      <li>Candidate directory</li>
+      <li>Candidate review page</li>
+      <li>Pipeline board</li>
+      <li>Notification center</li>
+    </ol>
+
+    <h2>6. Questions Stakeholders Need To Answer Before Build Sign-Off</h2>
+    <h3>Business and product decisions</h3>
+    <ul>
+      <li>Who is the exact first candidate segment: international students, graduates, recent migrants, or a mix?</li>
+      <li>Which cities, universities, and industries matter most for launch?</li>
+      <li>Is the first release primarily a readiness platform, a jobs marketplace, or both?</li>
+      <li>What outcome should define MVP success in the first 90 days?</li>
+      <li>What is the commercial model for the first six months: pilot access, subscription, or enterprise deals?</li>
+    </ul>
+
+    <h3>Trust, verification, and matching decisions</h3>
+    <ul>
+      <li>What exactly does "verified" mean in version one: identity, work eligibility, CV review, skills validation, or a combination?</li>
+      <li>Who will review verification submissions and how quickly?</li>
+      <li>Which signals should contribute to the readiness score?</li>
+      <li>Should the readiness score be visible to candidates, recruiters, or both?</li>
+      <li>Do recruiters need work authorization or sponsorship-related filters at launch?</li>
+    </ul>
+
+    <h3>Candidate experience decisions</h3>
+    <ul>
+      <li>What minimum data should be captured during onboarding without creating drop-off?</li>
+      <li>Should relocation support be shown before full profile completion or after?</li>
+      <li>Which readiness tasks are mandatory and which are optional?</li>
+      <li>Should candidates be able to contact recruiters directly in the MVP?</li>
+      <li>What relocation guidance is editorial content versus human support or partner referral?</li>
+    </ul>
+
+    <h3>Recruiter workflow decisions</h3>
+    <ul>
+      <li>Will recruiters be self-serve at launch or onboarded manually by the team?</li>
+      <li>Will jobs require admin approval before going live?</li>
+      <li>Can recruiters contact candidates immediately or only after shortlist or consent?</li>
+      <li>What are the default hiring stages for the MVP pipeline?</li>
+      <li>What profile details should be visible before a recruiter expresses interest?</li>
+    </ul>
+
+    <h3>Operations and compliance decisions</h3>
+    <ul>
+      <li>What candidate documents, if any, will be stored?</li>
+      <li>What moderation rules will exist for recruiter accounts and job posts?</li>
+      <li>What disclaimers are required around immigration, relocation, and employability support?</li>
+      <li>Which profile fields are sensitive and require restricted handling?</li>
+      <li>What manual processes are acceptable during pilot instead of building automation immediately?</li>
+    </ul>
+
+    <h2>7. Questions To Ask Candidate Users</h2>
+    <ul>
+      <li>What was hardest in your first 30 days after arriving in the UK?</li>
+      <li>Which practical tasks caused the most confusion: accommodation, banking, transport, National Insurance, or job search?</li>
+      <li>Where do you currently go for advice about settling in and finding work?</li>
+      <li>What makes a platform feel trustworthy enough for you to complete your profile?</li>
+      <li>What stops you from applying for roles even when you find relevant opportunities?</li>
+      <li>How do you know whether your CV is strong enough for UK employers?</li>
+      <li>Would you complete a readiness checklist if it improved your visibility to recruiters?</li>
+      <li>What type of badge, proof, or profile signal would make you feel confident sharing your profile?</li>
+      <li>Would you prefer direct recruiter contact, mentor support, or clear platform-led next steps?</li>
+    </ul>
+
+    <h2>8. Questions To Ask Recruiter Users</h2>
+    <ul>
+      <li>How do you currently source early-career or student talent?</li>
+      <li>What is usually missing from junior candidate profiles?</li>
+      <li>What signals make you trust that a candidate is interview-ready?</li>
+      <li>Would a readiness score be useful, and what would you need to trust it?</li>
+      <li>Which filters matter most: skills, location, availability, degree, work authorization, or something else?</li>
+      <li>Would you prefer searchable profiles, direct role applications, curated shortlists, or a combination?</li>
+      <li>How important is candidate verification to your hiring team?</li>
+      <li>What would make this platform worth paying for instead of relying on LinkedIn, referrals, or university channels?</li>
+      <li>How quickly do you need to move from shortlist to interview?</li>
+    </ul>
+
+    <h2>9. Recommended Delivery Plan</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Phase</th>
+          <th>Focus</th>
+          <th>Key output</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Phase 1</td>
+          <td>Discovery and decision-making</td>
+          <td>Confirmed user segment, MVP boundary, verification rules, and pilot success metrics.</td>
+        </tr>
+        <tr>
+          <td>Phase 2</td>
+          <td>UX, content, and workflow design</td>
+          <td>Approved user journeys, low-fidelity screens, and structured relocation content plan.</td>
+        </tr>
+        <tr>
+          <td>Phase 3</td>
+          <td>MVP build</td>
+          <td>Working candidate and recruiter journeys with admin support and analytics.</td>
+        </tr>
+        <tr>
+          <td>Phase 4</td>
+          <td>Pilot launch and measurement</td>
+          <td>Controlled rollout, instrumentation, feedback loop, and post-pilot priority list.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>10. Immediate Next Steps</h2>
+    <ol>
+      <li>Run a stakeholder scope workshop and answer the decision questions in Section 6.</li>
+      <li>Interview at least 3 to 5 candidate users and 3 to 5 recruiter users using Sections 7 and 8.</li>
+      <li>Lock the MVP boundary, especially what is included in verification and recruiter access.</li>
+      <li>Approve the first-pass screen set and design flows.</li>
+      <li>Move into implementation starting with authentication, onboarding, profile, readiness dashboard, opportunities, then recruiter workflows.</li>
+    </ol>
+
+    <h2>11. Proposed MVP Success Metrics</h2>
+    <ul>
+      <li>Candidate sign-up to completed profile conversion</li>
+      <li>Readiness task completion rate</li>
+      <li>Job application submission rate</li>
+      <li>Recruiter search to shortlist conversion</li>
+      <li>Shortlist to interview request conversion</li>
+      <li>Time-to-shortlist for recruiters</li>
+    </ul>
+  </body>
+</html>

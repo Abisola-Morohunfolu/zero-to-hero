@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zero to Hero MVP Screens</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy reveal">
+          <p class="eyebrow">Zero to Hero MVP</p>
+          <h1>Designing a trust-first platform for candidate readiness and recruiter access.</h1>
+          <p class="hero-text">
+            This prototype condenses the client brief into a reviewable MVP for two primary users:
+            candidates entering the UK job market and recruiters hiring early-career talent.
+          </p>
+          <div class="hero-actions">
+            <button class="filter-chip is-active" data-filter="all">All screens</button>
+            <button class="filter-chip" data-filter="shared">Shared</button>
+            <button class="filter-chip" data-filter="candidate">Candidate</button>
+            <button class="filter-chip" data-filter="recruiter">Recruiter</button>
+          </div>
+        </div>
+        <aside class="hero-panel reveal">
+          <div class="panel-card">
+            <span class="panel-label">MVP focus</span>
+            <strong>Settle faster. Become job-ready. Get discovered.</strong>
+          </div>
+          <div class="panel-grid">
+            <div class="metric-card">
+              <span>Primary roles</span>
+              <strong>2</strong>
+            </div>
+            <div class="metric-card">
+              <span>Core screens</span>
+              <strong>10</strong>
+            </div>
+            <div class="metric-card">
+              <span>UK-first launch</span>
+              <strong>Yes</strong>
+            </div>
+            <div class="metric-card">
+              <span>Smart matching</span>
+              <strong>Rules-based</strong>
+            </div>
+          </div>
+        </aside>
+      </header>
+
+      <main>
+        <section class="section reveal">
+          <div class="section-heading">
+            <p class="eyebrow">Product pillars</p>
+            <h2>Three promises shape the MVP.</h2>
+          </div>
+          <div class="pillar-grid">
+            <article class="pillar-card">
+              <h3>Relocation clarity</h3>
+              <p>Guide new arrivals through the first practical steps that often delay confidence and job search momentum.</p>
+            </article>
+            <article class="pillar-card">
+              <h3>Readiness proof</h3>
+              <p>Turn profile quality, tasks, and verification into visible signals recruiters can trust.</p>
+            </article>
+            <article class="pillar-card">
+              <h3>Opportunity access</h3>
+              <p>Bring together structured roles, shortlist workflows, and candidate visibility in one place.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-heading reveal">
+            <p class="eyebrow">Screen gallery</p>
+            <h2>Candidate, recruiter, and shared flows for the first release.</h2>
+          </div>
+
+          <div class="screen-grid">
+            <article class="screen-card reveal" data-audience="shared">
+              <div class="screen-meta">
+                <span class="audience-tag shared-tag">Shared</span>
+                <h3>1. Landing and role entry</h3>
+              </div>
+              <div class="screen-frame landing-layout">
+                <div class="mini-topbar">
+                  <span class="dot"></span>
+                  <span class="dot"></span>
+                  <span class="dot"></span>
+                </div>
+                <div class="landing-hero">
+                  <div class="headline-block"></div>
+                  <div class="copy-block long"></div>
+                  <div class="button-row">
+                    <span class="button-fill">I am a candidate</span>
+                    <span class="button-outline">I am hiring</span>
+                  </div>
+                </div>
+                <div class="split-cards">
+                  <div class="info-card">
+                    <strong>Settle in the UK</strong>
+                    <span>Checklist, resources, next steps</span>
+                  </div>
+                  <div class="info-card">
+                    <strong>Hire verified talent</strong>
+                    <span>Search, shortlist, pipeline</span>
+                  </div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>Two clear entry paths</li>
+                <li>Value proposition for both sides</li>
+                <li>Fast route into sign-up</li>
+              </ul>
+            </article>
+
+            <article class="screen-card reveal" data-audience="candidate">
+              <div class="screen-meta">
+                <span class="audience-tag candidate-tag">Candidate</span>
+                <h3>2. Candidate onboarding wizard</h3>
+              </div>
+              <div class="screen-frame form-layout">
+                <div class="stepper">
+                  <span class="step active"></span>
+                  <span class="step active"></span>
+                  <span class="step"></span>
+                  <span class="step"></span>
+                </div>
+                <div class="two-column">
+                  <div class="form-card">
+                    <div class="field short"></div>
+                    <div class="field"></div>
+                    <div class="field"></div>
+                    <div class="tag-row">
+                      <span class="tag">Graduate role</span>
+                      <span class="tag">Internship</span>
+                      <span class="tag">Mentorship</span>
+                    </div>
+                  </div>
+                  <div class="support-card">
+                    <strong>Why we ask this</strong>
+                    <p>Personalizes readiness tasks, jobs, and relocation guidance.</p>
+                  </div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>Career goal selection</li>
+                <li>Location, study, and work-status capture</li>
+                <li>Low-friction first-run personalization</li>
+              </ul>
+            </article>
+
+            <article class="screen-card reveal" data-audience="candidate">
+              <div class="screen-meta">
+                <span class="audience-tag candidate-tag">Candidate</span>
+                <h3>3. Candidate dashboard</h3>
+              </div>
+              <div class="screen-frame dashboard-layout">
+                <div class="dashboard-top">
+                  <div class="score-card">
+                    <span>Readiness score</span>
+                    <strong>72</strong>
+                  </div>
+                  <div class="action-card wide">
+                    <span>Top next action</span>
+                    <strong>Upload UK-style CV to unlock profile review</strong>
+                  </div>
+                </div>
+                <div class="dashboard-columns">
+                  <div class="stack">
+                    <div class="content-block tall"></div>
+                    <div class="content-block"></div>
+                  </div>
+                  <div class="stack">
+                    <div class="content-block"></div>
+                    <div class="content-block tall accent"></div>
+                  </div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>Readiness score and breakdown</li>
+                <li>Checklist progress and reminders</li>
+                <li>Suggested roles and recent applications</li>
+              </ul>
+            </article>
+
+            <article class="screen-card reveal" data-audience="candidate">
+              <div class="screen-meta">
+                <span class="audience-tag candidate-tag">Candidate</span>
+                <h3>4. Relocation support hub</h3>
+              </div>
+              <div class="screen-frame content-layout">
+                <div class="tab-row">
+                  <span class="tab active">Accommodation</span>
+                  <span class="tab">Banking</span>
+                  <span class="tab">Transport</span>
+                  <span class="tab">National Insurance</span>
+                </div>
+                <div class="two-column">
+                  <div class="checklist-card">
+                    <div class="check-item done"></div>
+                    <div class="check-item"></div>
+                    <div class="check-item"></div>
+                    <div class="check-item"></div>
+                  </div>
+                  <div class="article-card">
+                    <div class="copy-block"></div>
+                    <div class="copy-block long"></div>
+                    <div class="copy-block"></div>
+                  </div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>UK-first settlement checklist</li>
+                <li>Practical resource library</li>
+                <li>Progress that feeds dashboard momentum</li>
+              </ul>
+            </article>
+
+            <article class="screen-card reveal" data-audience="candidate">
+              <div class="screen-meta">
+                <span class="audience-tag candidate-tag">Candidate</span>
+                <h3>5. Opportunities hub</h3>
+              </div>
+              <div class="screen-frame directory-layout">
+                <div class="sidebar">
+                  <div class="field"></div>
+                  <div class="field"></div>
+                  <div class="field"></div>
+                  <div class="field short"></div>
+                </div>
+                <div class="listing-column">
+                  <div class="listing-card featured"></div>
+                  <div class="listing-card"></div>
+                  <div class="listing-card"></div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>Search and fit-based filters</li>
+                <li>Student-friendly and early-career role tags</li>
+                <li>Save and apply actions</li>
+              </ul>
+            </article>
+
+            <article class="screen-card reveal" data-audience="candidate">
+              <div class="screen-meta">
+                <span class="audience-tag candidate-tag">Candidate</span>
+                <h3>6. Readiness zone and profile</h3>
+              </div>
+              <div class="screen-frame profile-layout">
+                <div class="profile-header">
+                  <div class="avatar"></div>
+                  <div class="profile-copy">
+                    <div class="copy-block short"></div>
+                    <div class="copy-block"></div>
+                  </div>
+                  <div class="badge-card">Verified in progress</div>
+                </div>
+                <div class="two-column">
+                  <div class="stack">
+                    <div class="content-block"></div>
+                    <div class="content-block"></div>
+                  </div>
+                  <div class="stack">
+                    <div class="content-block tall accent"></div>
+                    <div class="content-block"></div>
+                  </div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>Public candidate story</li>
+                <li>CV, skills, interests, and availability</li>
+                <li>Verification and readiness tasks in one place</li>
+              </ul>
+            </article>
+
+            <article class="screen-card reveal" data-audience="recruiter">
+              <div class="screen-meta">
+                <span class="audience-tag recruiter-tag">Recruiter</span>
+                <h3>7. Recruiter dashboard</h3>
+              </div>
+              <div class="screen-frame dashboard-layout recruiter-surface">
+                <div class="dashboard-top">
+                  <div class="score-card">
+                    <span>Open roles</span>
+                    <strong>04</strong>
+                  </div>
+                  <div class="score-card">
+                    <span>Shortlisted</span>
+                    <strong>19</strong>
+                  </div>
+                  <div class="action-card">
+                    <span>New candidate signal</span>
+                    <strong>6 profiles crossed readiness threshold today</strong>
+                  </div>
+                </div>
+                <div class="dashboard-columns">
+                  <div class="content-block tall"></div>
+                  <div class="content-block tall accent"></div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>Hiring activity at a glance</li>
+                <li>Open role overview</li>
+                <li>New candidate signal alerts</li>
+              </ul>
+            </article>
+
+            <article class="screen-card reveal" data-audience="recruiter">
+              <div class="screen-meta">
+                <span class="audience-tag recruiter-tag">Recruiter</span>
+                <h3>8. Vacancy builder</h3>
+              </div>
+              <div class="screen-frame form-layout recruiter-surface">
+                <div class="two-column">
+                  <div class="form-card">
+                    <div class="field"></div>
+                    <div class="field"></div>
+                    <div class="field"></div>
+                    <div class="field short"></div>
+                  </div>
+                  <div class="support-card">
+                    <strong>Preferred signals</strong>
+                    <p>Skills, degree, work authorization, location, readiness threshold, and availability.</p>
+                  </div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>Role details and structured criteria</li>
+                <li>Preferred candidate signals</li>
+                <li>Simple moderation-ready role creation</li>
+              </ul>
+            </article>
+
+            <article class="screen-card reveal" data-audience="recruiter">
+              <div class="screen-meta">
+                <span class="audience-tag recruiter-tag">Recruiter</span>
+                <h3>9. Candidate directory</h3>
+              </div>
+              <div class="screen-frame directory-layout recruiter-surface">
+                <div class="sidebar">
+                  <div class="field"></div>
+                  <div class="field"></div>
+                  <div class="field"></div>
+                  <div class="field"></div>
+                </div>
+                <div class="listing-column">
+                  <div class="candidate-row">
+                    <div class="avatar small"></div>
+                    <div class="row-copy"></div>
+                    <div class="score-pill">78</div>
+                  </div>
+                  <div class="candidate-row">
+                    <div class="avatar small"></div>
+                    <div class="row-copy"></div>
+                    <div class="score-pill">71</div>
+                  </div>
+                  <div class="candidate-row">
+                    <div class="avatar small"></div>
+                    <div class="row-copy"></div>
+                    <div class="score-pill">69</div>
+                  </div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>Filter by skills, location, and readiness</li>
+                <li>Quick profile summaries</li>
+                <li>Save and shortlist actions</li>
+              </ul>
+            </article>
+
+            <article class="screen-card reveal" data-audience="recruiter">
+              <div class="screen-meta">
+                <span class="audience-tag recruiter-tag">Recruiter</span>
+                <h3>10. Candidate review and pipeline</h3>
+              </div>
+              <div class="screen-frame profile-layout recruiter-surface">
+                <div class="profile-header">
+                  <div class="avatar"></div>
+                  <div class="profile-copy">
+                    <div class="copy-block short"></div>
+                    <div class="copy-block"></div>
+                  </div>
+                  <div class="badge-card strong">Shortlist</div>
+                </div>
+                <div class="pipeline-row">
+                  <span class="pipeline-stage active">Saved</span>
+                  <span class="pipeline-stage active">Reviewing</span>
+                  <span class="pipeline-stage">Interview</span>
+                  <span class="pipeline-stage">Offer</span>
+                </div>
+                <div class="two-column">
+                  <div class="content-block tall"></div>
+                  <div class="stack">
+                    <div class="content-block accent"></div>
+                    <div class="content-block"></div>
+                  </div>
+                </div>
+              </div>
+              <ul class="feature-list">
+                <li>Full candidate context and verification</li>
+                <li>Shortlist and stage movement</li>
+                <li>Recruiter notes and decision support</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section class="section reveal">
+          <div class="section-heading">
+            <p class="eyebrow">Decision prompts</p>
+            <h2>Questions the client should answer before design is finalized.</h2>
+          </div>
+          <div class="decision-grid">
+            <div class="decision-card">Is verification identity-only or employability-focused?</div>
+            <div class="decision-card">Will recruiters self-serve at launch or be manually onboarded?</div>
+            <div class="decision-card">Does sponsorship eligibility need to be visible in v1?</div>
+            <div class="decision-card">What parts of relocation support are content vs service partnerships?</div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./script.js"></script>
+  </body>
+</html>

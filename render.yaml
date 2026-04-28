@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: zero-to-hero-api
+    env: node
+    rootDir: .
+    buildCommand: npm install && npm run build --workspace api
+    startCommand: npm run start --workspace api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.14.0
+      - key: PORT
+        value: 10000
+      - key: CORS_ORIGIN
+        sync: false
