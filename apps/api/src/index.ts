@@ -3,13 +3,12 @@ import "dotenv/config";
 import cors from "cors";
 import express from "express";
 
+import { env } from "./config/env";
+import { authRouter } from "./routes/auth";
+
 const app = express();
-const port = Number(process.env.PORT ?? 4000);
-const rawOrigins = process.env.CORS_ORIGIN ?? "";
-const allowedOrigins = rawOrigins
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const port = env.port;
+const allowedOrigins = env.allowedOrigins;
 
 app.use(express.json());
 app.use(
@@ -86,7 +85,7 @@ app.get("/", (_request, response) => {
   response.json({
     service: "zero-to-hero-api",
     status: "ok",
-    endpoints: ["/health", "/api/bootstrap"],
+    endpoints: ["/health", "/api/bootstrap", "/api/auth/me"],
   });
 });
 
@@ -103,7 +102,8 @@ app.get("/api/bootstrap", (_request, response) => {
   response.json(bootstrap);
 });
 
+app.use("/api/auth", authRouter);
+
 app.listen(port, () => {
   console.log(`zero-to-hero-api listening on http://localhost:${port}`);
 });
-
