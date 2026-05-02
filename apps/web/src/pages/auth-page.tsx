@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { useState } from "react";
 import { Link, useSearch } from "@tanstack/react-router";
 import {
   BriefcaseBusiness,
@@ -11,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { provisionUser, type ProvisionResponse } from "@/api";
+import { getSupabaseClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 function ToggleLink({
@@ -38,10 +41,29 @@ function ToggleLink({
   );
 }
 
+type AuthOutcome =
+  | {
+      kind: "provisioned";
+      data: ProvisionResponse;
+    }
+  | {
+      kind: "email_confirmation";
+      email: string;
+    };
+
 export function AuthPage() {
   const search = useSearch({ from: "/auth" });
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [organizationName, setOrganizationName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [authOutcome, setAuthOutcome] = useState<AuthOutcome | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const isCandidate = search.role !== "recruiter";
   const isSignup = search.mode !== "login";
+  const isRecruiterSignup = isSignup && !isCandidate;
   const ctaLabel = isSignup
     ? `Create ${isCandidate ? "candidate" : "recruiter"} account`
     : `Log in as ${isCandidate ? "candidate" : "recruiter"}`;
@@ -52,6 +74,97 @@ export function AuthPage() {
   const proTip = isCandidate
     ? "Complete your profile after signing up to increase visibility by 3x."
     : "Complete your company profile after signing up to improve matching quality.";
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const trimmedEmail = email.trim();
+    const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
+    const trimmedOrganizationName = organizationName.trim();
+
+    if (!trimmedEmail || !password) {
+      setErrorMessage("Enter your email address and password.");
+      return;
+    }
+
+    if (isRecruiterSignup && !trimmedOrganizationName) {
+      setErrorMessage("Enter your company or organization name to continue.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    setAuthOutcome(null);
+
+    try {
+      const supabase = getSupabaseClient();
+
+      if (isSignup) {
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: {
+            data: {
+              first_name: trimmedFirstName || undefined,
+              last_name: trimmedLastName || undefined,
+              organization_name: isRecruiterSignup ? trimmedOrganizationName || undefined : undefined,
+            },
+          },
+        });
+
+        if (error) {
+          throw error;
+        }
+
+        const accessToken = data.session?.access_token;
+
+        if (!accessToken) {
+          setAuthOutcome({
+            kind: "email_confirmation",
+            email: trimmedEmail,
+          });
+          return;
+        }
+
+        const provisionedUser = await provisionUser(accessToken, {
+          intendedRole: isCandidate ? "candidate" : "recruiter",
+          firstName: trimmedFirstName || undefined,
+          lastName: trimmedLastName || undefined,
+          organizationName: isRecruiterSignup ? trimmedOrganizationName || undefined : undefined,
+        });
+
+        setAuthOutcome({
+          kind: "provisioned",
+          data: provisionedUser,
+        });
+        return;
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      const provisionedUser = await provisionUser(data.session.access_token, {
+        intendedRole: isCandidate ? "candidate" : "recruiter",
+        organizationName: !isCandidate ? trimmedOrganizationName || undefined : undefined,
+      });
+
+      setAuthOutcome({
+        kind: "provisioned",
+        data: provisionedUser,
+      });
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Authentication failed.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-[#242120]">
@@ -141,19 +254,29 @@ export function AuthPage() {
               </div>
             </div>
 
-            <div className="space-y-6">
+            <form className="space-y-6" onSubmit={handleSubmit}>
               <div className="grid gap-2 sm:grid-cols-2">
-                <Button className="h-[42px] rounded-none border border-[#e8e2d7] bg-white text-base font-normal text-[#1e1b15] hover:bg-[#faf7f2]" variant="outline">
+                <Button
+                  className="h-[42px] rounded-none border border-[#e8e2d7] bg-white text-base font-normal text-[#1e1b15] hover:bg-[#faf7f2]"
+                  disabled
+                  type="button"
+                  variant="outline"
+                >
                   <span className="inline-flex size-5 items-center justify-center rounded-full bg-[conic-gradient(from_180deg,#34a853_0_25%,#fbbc05_25%_50%,#ea4335_50%_75%,#4285f4_75%_100%)] text-[10px] font-semibold text-white">
                     G
                   </span>
-                  Google
+                  Google soon
                 </Button>
-                <Button className="h-[42px] rounded-none border border-[#e8e2d7] bg-white text-base font-normal text-[#1e1b15] hover:bg-[#faf7f2]" variant="outline">
+                <Button
+                  className="h-[42px] rounded-none border border-[#e8e2d7] bg-white text-base font-normal text-[#1e1b15] hover:bg-[#faf7f2]"
+                  disabled
+                  type="button"
+                  variant="outline"
+                >
                   <span className="inline-flex size-5 items-center justify-center rounded-[4px] bg-[#0a66c2] text-[10px] font-bold text-white">
                     in
                   </span>
-                  LinkedIn
+                  LinkedIn soon
                 </Button>
               </div>
 
@@ -169,27 +292,78 @@ export function AuthPage() {
                 {isSignup ? (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field label="First name">
-                      <Input placeholder="John" />
+                      <Input
+                        onChange={(event) => setFirstName(event.target.value)}
+                        placeholder="John"
+                        value={firstName}
+                      />
                     </Field>
                     <Field label="Last name">
-                      <Input placeholder="Doe" />
+                      <Input
+                        onChange={(event) => setLastName(event.target.value)}
+                        placeholder="Doe"
+                        value={lastName}
+                      />
                     </Field>
                   </div>
                 ) : null}
 
+                {isRecruiterSignup ? (
+                  <Field label="Company name">
+                    <Input
+                      onChange={(event) => setOrganizationName(event.target.value)}
+                      placeholder="Acme Talent"
+                      value={organizationName}
+                    />
+                  </Field>
+                ) : null}
+
                 <Field label="Email address">
-                  <Input placeholder="name@company.com" type="email" />
+                  <Input
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="name@company.com"
+                    type="email"
+                    value={email}
+                  />
                 </Field>
 
                 <Field hint={isSignup ? "Min. 8 characters with at least one number." : undefined} label="Password">
-                  <Input placeholder="••••••••" type="password" />
+                  <Input
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="••••••••"
+                    type="password"
+                    value={password}
+                  />
                 </Field>
               </div>
 
-              <Button className="h-[57px] w-full rounded-[4px] bg-[#b27c17] text-base font-normal text-white shadow-[0_10px_15px_-3px_rgba(178,124,23,0.1),0_4px_6px_-4px_rgba(178,124,23,0.1)] hover:bg-[#9b6c15]">
-                {ctaLabel}
+              <Button
+                className="h-[57px] w-full rounded-[4px] bg-[#b27c17] text-base font-normal text-white shadow-[0_10px_15px_-3px_rgba(178,124,23,0.1),0_4px_6px_-4px_rgba(178,124,23,0.1)] hover:bg-[#9b6c15]"
+                disabled={isSubmitting}
+                type="submit"
+              >
+                {isSubmitting ? (isSignup ? "Creating account..." : "Logging in...") : ctaLabel}
               </Button>
-            </div>
+
+              {errorMessage ? (
+                <p className="rounded-[4px] border border-[#e7c9c0] bg-[#fff1ed] px-4 py-3 text-sm text-[#8a3b2e]">
+                  {errorMessage}
+                </p>
+              ) : null}
+
+              {authOutcome?.kind === "email_confirmation" ? (
+                <div className="rounded-[4px] border border-[#d4dbc9] bg-[#f3f7ea] px-4 py-3 text-sm text-[#2f5d34]">
+                  Check {authOutcome.email} for a verification link, then log in to complete account setup.
+                </div>
+              ) : null}
+
+              {authOutcome?.kind === "provisioned" ? (
+                <div className="rounded-[4px] border border-[#d4dbc9] bg-[#f3f7ea] px-4 py-3 text-sm text-[#2f5d34]">
+                  Signed in as {authOutcome.data.user.platformRole ?? "user"}. Next step:{" "}
+                  {authOutcome.data.provisioning.nextStep}.
+                </div>
+              ) : null}
+            </form>
 
             <div className="space-y-4 pt-2 text-center">
               <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-[#24686c]">
