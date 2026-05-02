@@ -1,7 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
 
+import { getAppAccessStateByUserId } from "../db/app-users";
+import { getDatabasePool, isDatabaseConfigured } from "../db/client";
 import { getSupabaseAuthClient, isSupabaseConfigured } from "../lib/supabase";
-import { isAppRole } from "../types/auth";
+import { isAccountStatus, isAppRole } from "../types/auth";
 
 function extractBearerToken(authorizationHeader: string | undefined) {
   if (!authorizationHeader) {
@@ -26,6 +28,13 @@ function getPlatformRole(claims: Record<string, unknown>) {
   const roleCandidate = appMetadata.platform_role ?? appMetadata.role;
 
   return isAppRole(roleCandidate) ? roleCandidate : null;
+}
+
+function getAccountStatus(claims: Record<string, unknown>) {
+  const appMetadata = isRecord(claims.app_metadata) ? claims.app_metadata : {};
+  const statusCandidate = appMetadata.account_status;
+
+  return isAccountStatus(statusCandidate) ? statusCandidate : null;
 }
 
 export async function authenticateRequest(request: Request, response: Response, next: NextFunction) {
@@ -58,7 +67,7 @@ export async function authenticateRequest(request: Request, response: Response, 
       return;
     }
 
-    const claims = isRecord(data.claims) ? data.claims : {};
+    const claims: Record<string, unknown> = isRecord(data.claims) ? data.claims : {};
     const userId = typeof claims.sub === "string" ? claims.sub : null;
 
     if (!userId) {
@@ -69,13 +78,32 @@ export async function authenticateRequest(request: Request, response: Response, 
       return;
     }
 
+    let platformRole = getPlatformRole(claims);
+    let accountStatus = getAccountStatus(claims);
+
+    if (isDatabaseConfigured() && (!platformRole || !accountStatus)) {
+      try {
+        const accessState = await getAppAccessStateByUserId(getDatabasePool(), userId);
+        platformRole = accessState.platformRole ?? platformRole;
+        accountStatus = accessState.accountStatus ?? accountStatus;
+      } catch (error) {
+        console.error("database auth context resolution failed", error);
+        response.status(500).json({
+          error: "auth_context_resolution_failed",
+          message: "The API failed while resolving the application role for the authenticated user.",
+        });
+        return;
+      }
+    }
+
     request.auth = {
       accessToken,
       userId,
       email: typeof claims.email === "string" ? claims.email : null,
       appMetadata: isRecord(claims.app_metadata) ? claims.app_metadata : {},
       userMetadata: isRecord(claims.user_metadata) ? claims.user_metadata : {},
-      platformRole: getPlatformRole(claims),
+      platformRole,
+      accountStatus,
       claims,
     };
 

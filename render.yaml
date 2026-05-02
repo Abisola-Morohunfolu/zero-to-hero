@@ -19,3 +19,7 @@ services:
         sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL_MODE
+        sync: false

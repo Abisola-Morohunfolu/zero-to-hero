@@ -22,6 +22,14 @@ export function requireRole(...roles: AppRole[]) {
       return;
     }
 
+    if (request.auth.accountStatus === "suspended") {
+      response.status(403).json({
+        error: "account_suspended",
+        message: "This account is suspended.",
+      });
+      return;
+    }
+
     if (!roles.includes(role)) {
       response.status(403).json({
         error: "insufficient_role",
