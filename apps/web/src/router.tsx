@@ -1,5 +1,12 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 
+import {
+  CandidateDashboardPage,
+  CandidateOnboardingPage,
+  RecruiterDashboardPage,
+  RecruiterPendingReviewPage,
+  RecruiterSetupPage,
+} from "@/pages/app-state-page";
 import { AuthPage } from "@/pages/auth-page";
 import { ResourcesPage } from "@/pages/resources-page";
 
@@ -34,7 +41,46 @@ const resourcesRoute = createRoute({
   component: ResourcesPage,
 });
 
-const routeTree = rootRoute.addChildren([homeRoute, authRoute, resourcesRoute]);
+const candidateOnboardingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/candidate/onboarding",
+  component: CandidateOnboardingPage,
+});
+
+const candidateDashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/candidate/dashboard",
+  component: CandidateDashboardPage,
+});
+
+const recruiterSetupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/recruiter/setup",
+  component: RecruiterSetupPage,
+});
+
+const recruiterPendingReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/recruiter/pending-review",
+  component: RecruiterPendingReviewPage,
+});
+
+const recruiterDashboardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/recruiter/dashboard",
+  component: RecruiterDashboardPage,
+});
+
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  authRoute,
+  resourcesRoute,
+  candidateOnboardingRoute,
+  candidateDashboardRoute,
+  recruiterSetupRoute,
+  recruiterPendingReviewRoute,
+  recruiterDashboardRoute,
+]);
 
 export const router = createRouter({
   routeTree,

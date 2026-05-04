@@ -1,6 +1,6 @@
 import type { FormEvent, ReactNode } from "react";
-import { useState } from "react";
-import { Link, useSearch } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   BriefcaseBusiness,
   CircleCheck,
@@ -12,7 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { provisionUser, type ProvisionResponse } from "@/api/auth";
+import { getMe, provisionUser, type ProvisionResponse } from "@/api/auth";
+import { getRouteFromAppUser, getRouteFromProvisioningNextStep } from "@/lib/auth-routing";
 import { getSupabaseClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +54,7 @@ type AuthOutcome =
 
 export function AuthPage() {
   const search = useSearch({ from: "/auth" });
+  const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [organizationName, setOrganizationName] = useState("");
@@ -74,6 +76,44 @@ export function AuthPage() {
   const proTip = isCandidate
     ? "Complete your profile after signing up to increase visibility by 3x."
     : "Complete your company profile after signing up to improve matching quality.";
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    async function routeExistingSession() {
+      try {
+        const supabase = getSupabaseClient();
+        const { data, error } = await supabase.auth.getSession();
+
+        if (error) {
+          throw error;
+        }
+
+        const accessToken = data.session?.access_token;
+
+        if (!accessToken) {
+          return;
+        }
+
+        const appUser = await getMe(accessToken);
+        const destination = getRouteFromAppUser(appUser);
+
+        if (!isCancelled && destination) {
+          await navigate({ to: destination });
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setErrorMessage(error instanceof Error ? error.message : "Authentication failed.");
+        }
+      }
+    }
+
+    void routeExistingSession();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [navigate]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -134,10 +174,16 @@ export function AuthPage() {
           organizationName: isRecruiterSignup ? trimmedOrganizationName || undefined : undefined,
         });
 
-        setAuthOutcome({
-          kind: "provisioned",
-          data: provisionedUser,
-        });
+        const destination =
+          getRouteFromProvisioningNextStep(provisionedUser.provisioning.nextStep) ??
+          getRouteFromAppUser(provisionedUser);
+
+        if (destination) {
+          await navigate({ to: destination });
+          return;
+        }
+
+        setAuthOutcome({ kind: "provisioned", data: provisionedUser });
         return;
       }
 
@@ -155,10 +201,16 @@ export function AuthPage() {
         organizationName: !isCandidate ? trimmedOrganizationName || undefined : undefined,
       });
 
-      setAuthOutcome({
-        kind: "provisioned",
-        data: provisionedUser,
-      });
+      const destination =
+        getRouteFromProvisioningNextStep(provisionedUser.provisioning.nextStep) ??
+        getRouteFromAppUser(provisionedUser);
+
+      if (destination) {
+        await navigate({ to: destination });
+        return;
+      }
+
+      setAuthOutcome({ kind: "provisioned", data: provisionedUser });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Authentication failed.");
     } finally {

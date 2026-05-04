@@ -1,11 +1,12 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState } from "react";
-import { Link, useSearch } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { BriefcaseBusiness, CircleCheck, Lightbulb, LockKeyhole, UserRound, } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { provisionUser } from "@/api/auth";
+import { getMe, provisionUser } from "@/api/auth";
+import { getRouteFromAppUser, getRouteFromProvisioningNextStep } from "@/lib/auth-routing";
 import { getSupabaseClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 function ToggleLink({ children, isActive, search, }) {
@@ -15,6 +16,7 @@ function ToggleLink({ children, isActive, search, }) {
 }
 export function AuthPage() {
     const search = useSearch({ from: "/auth" });
+    const navigate = useNavigate();
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
     const [organizationName, setOrganizationName] = useState("");
@@ -36,6 +38,36 @@ export function AuthPage() {
     const proTip = isCandidate
         ? "Complete your profile after signing up to increase visibility by 3x."
         : "Complete your company profile after signing up to improve matching quality.";
+    useEffect(() => {
+        let isCancelled = false;
+        async function routeExistingSession() {
+            try {
+                const supabase = getSupabaseClient();
+                const { data, error } = await supabase.auth.getSession();
+                if (error) {
+                    throw error;
+                }
+                const accessToken = data.session?.access_token;
+                if (!accessToken) {
+                    return;
+                }
+                const appUser = await getMe(accessToken);
+                const destination = getRouteFromAppUser(appUser);
+                if (!isCancelled && destination) {
+                    await navigate({ to: destination });
+                }
+            }
+            catch (error) {
+                if (!isCancelled) {
+                    setErrorMessage(error instanceof Error ? error.message : "Authentication failed.");
+                }
+            }
+        }
+        void routeExistingSession();
+        return () => {
+            isCancelled = true;
+        };
+    }, [navigate]);
     async function handleSubmit(event) {
         event.preventDefault();
         const trimmedEmail = email.trim();
@@ -84,10 +116,13 @@ export function AuthPage() {
                     lastName: trimmedLastName || undefined,
                     organizationName: isRecruiterSignup ? trimmedOrganizationName || undefined : undefined,
                 });
-                setAuthOutcome({
-                    kind: "provisioned",
-                    data: provisionedUser,
-                });
+                const destination = getRouteFromProvisioningNextStep(provisionedUser.provisioning.nextStep) ??
+                    getRouteFromAppUser(provisionedUser);
+                if (destination) {
+                    await navigate({ to: destination });
+                    return;
+                }
+                setAuthOutcome({ kind: "provisioned", data: provisionedUser });
                 return;
             }
             const { data, error } = await supabase.auth.signInWithPassword({
@@ -101,10 +136,13 @@ export function AuthPage() {
                 intendedRole: isCandidate ? "candidate" : "recruiter",
                 organizationName: !isCandidate ? trimmedOrganizationName || undefined : undefined,
             });
-            setAuthOutcome({
-                kind: "provisioned",
-                data: provisionedUser,
-            });
+            const destination = getRouteFromProvisioningNextStep(provisionedUser.provisioning.nextStep) ??
+                getRouteFromAppUser(provisionedUser);
+            if (destination) {
+                await navigate({ to: destination });
+                return;
+            }
+            setAuthOutcome({ kind: "provisioned", data: provisionedUser });
         }
         catch (error) {
             setErrorMessage(error instanceof Error ? error.message : "Authentication failed.");
