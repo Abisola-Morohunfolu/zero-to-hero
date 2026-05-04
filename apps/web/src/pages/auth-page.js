@@ -5,7 +5,7 @@ import { BriefcaseBusiness, CircleCheck, Lightbulb, LockKeyhole, UserRound, } fr
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { provisionUser } from "@/api";
+import { provisionUser } from "@/api/auth";
 import { getSupabaseClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 function ToggleLink({ children, isActive, search, }) {
