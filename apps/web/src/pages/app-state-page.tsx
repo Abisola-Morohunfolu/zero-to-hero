@@ -1,19 +1,21 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { AUTH_APP_ROUTES, getRouteFromAppUser } from "@/lib/auth-routing";
 
 type AppStatePageProps = {
   badge: string;
   title: string;
   description: string;
   details: string[];
+  children?: ReactNode;
 };
 
-function AppStatePage({ badge, title, description, details }: AppStatePageProps) {
+function AppStatePage({ badge, title, description, details, children }: AppStatePageProps) {
   const navigate = useNavigate();
   const auth = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -58,6 +60,8 @@ function AppStatePage({ badge, title, description, details }: AppStatePageProps)
                   {isSigningOut ? "Signing out..." : "Sign out"}
                 </Button>
               </div>
+
+              {children ? children : null}
             </section>
 
             <section className="rounded-[4px] border border-[#24323d] bg-[#0f171d] p-6">
@@ -132,17 +136,117 @@ export function RecruiterSetupPage() {
 }
 
 export function RecruiterPendingReviewPage() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
+  const [refreshErrorMessage, setRefreshErrorMessage] = useState<string | null>(null);
+  const refreshInFlightRef = useRef(false);
+  const currentOrganization = auth.appUser?.organizations[0] ?? null;
+
+  const refreshApprovalState = useCallback(async () => {
+    if (refreshInFlightRef.current) {
+      return;
+    }
+
+    refreshInFlightRef.current = true;
+    setIsRefreshing(true);
+    setRefreshErrorMessage(null);
+
+    try {
+      const appUser = await auth.refreshAppUser();
+      setLastCheckedAt(new Date());
+
+      if (!appUser) {
+        setRefreshErrorMessage("The latest account state could not be loaded.");
+        return;
+      }
+
+      const destination = getRouteFromAppUser(appUser);
+
+      if (destination && destination !== AUTH_APP_ROUTES.recruiterPendingReview) {
+        await navigate({ to: destination });
+      }
+    } catch (error) {
+      setRefreshErrorMessage(error instanceof Error ? error.message : "The latest account state could not be loaded.");
+    } finally {
+      refreshInFlightRef.current = false;
+      setIsRefreshing(false);
+    }
+  }, [auth, navigate]);
+
+  useEffect(() => {
+    const destination = auth.appUser ? getRouteFromAppUser(auth.appUser) : null;
+
+    if (destination && destination !== AUTH_APP_ROUTES.recruiterPendingReview) {
+      void navigate({ to: destination });
+    }
+  }, [auth.appUser, navigate]);
+
+  useEffect(() => {
+    void refreshApprovalState();
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState !== "visible") {
+        return;
+      }
+
+      void refreshApprovalState();
+    }, 15000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [refreshApprovalState]);
+
   return (
     <AppStatePage
       badge="Pending review"
-      description="Your recruiter organization was created successfully and is waiting for approval before candidate discovery and publishing are enabled."
+      description={`${
+        currentOrganization?.name ?? "Your recruiter organization"
+      } is waiting for approval before candidate discovery and publishing are enabled.`}
       details={[
         "Your recruiter account is active but not yet approved.",
-        "An admin needs to review the organization before live recruiting actions open up.",
-        "Once approved, this route should send you to the recruiter dashboard automatically.",
+        "This page refreshes your approval state automatically while it remains open.",
+        "Once approval is granted, this route will send you to the recruiter dashboard automatically.",
       ]}
       title="Your recruiter account is waiting for approval."
-    />
+    >
+      <div className="space-y-4 rounded-[4px] border border-[#24323d] bg-[#0f171d] p-5">
+        <div className="space-y-1">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.18em] text-[#6b7d89]">
+            Review status
+          </p>
+          <p className="text-sm leading-6 text-[#d6e3eb]">
+            {currentOrganization
+              ? `${currentOrganization.name} is currently marked as ${currentOrganization.recruiterStatus.replace("_", " ")}.`
+              : "Your recruiter organization is still being resolved from the latest account state."}
+          </p>
+        </div>
+
+        <div className="space-y-2 text-sm text-[#9ab0bf]">
+          <p>{lastCheckedAt ? `Last checked ${lastCheckedAt.toLocaleTimeString()}.` : "Checking approval state..."}</p>
+          <p>Keep this page open or refresh manually if you want to pick up a review decision immediately.</p>
+        </div>
+
+        {refreshErrorMessage ? (
+          <p className="rounded-[4px] border border-[#5b2722] bg-[#2b1715] px-4 py-3 text-sm text-[#f4b5aa]">
+            {refreshErrorMessage}
+          </p>
+        ) : null}
+
+        <Button
+          className="rounded-[4px] bg-[#d6ab54] px-6 text-[#11161b] hover:bg-[#c19846]"
+          disabled={isRefreshing}
+          onClick={() => {
+            void refreshApprovalState();
+          }}
+          type="button"
+        >
+          {isRefreshing ? "Refreshing..." : "Refresh approval status"}
+        </Button>
+      </div>
+    </AppStatePage>
   );
 }
 
