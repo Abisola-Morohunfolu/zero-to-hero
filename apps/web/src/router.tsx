@@ -7,6 +7,7 @@ import {
   CandidateOnboardingPage,
   RecruiterDashboardPage,
   RecruiterPendingReviewPage,
+  RecruiterReviewUpdatePage,
   RecruiterSetupPage,
 } from "@/pages/app-state-page";
 import { AuthPage } from "@/pages/auth-page";
@@ -93,6 +94,16 @@ const recruiterPendingReviewRoute = createRoute({
   ),
 });
 
+const recruiterReviewUpdateRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/recruiter/review-update",
+  component: () => (
+    <RequireAuth allowedRoles={["recruiter"]} loginRole="recruiter">
+      <RecruiterReviewUpdatePage />
+    </RequireAuth>
+  ),
+});
+
 const recruiterDashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/recruiter/dashboard",
@@ -112,6 +123,7 @@ const routeTree = rootRoute.addChildren([
   candidateDashboardRoute,
   recruiterSetupRoute,
   recruiterPendingReviewRoute,
+  recruiterReviewUpdateRoute,
   recruiterDashboardRoute,
 ]);
 

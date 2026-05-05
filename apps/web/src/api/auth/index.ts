@@ -23,6 +23,13 @@ export type AppUserResponse = {
     name: string;
     recruiterStatus: "pending_review" | "approved" | "rejected";
     membershipRole: "owner" | "member";
+    latestReview: {
+      reviewerUserId: string | null;
+      fromStatus: "pending_review" | "approved" | "rejected" | null;
+      toStatus: "pending_review" | "approved" | "rejected";
+      note: string | null;
+      createdAt: string;
+    } | null;
   }>;
 };
 

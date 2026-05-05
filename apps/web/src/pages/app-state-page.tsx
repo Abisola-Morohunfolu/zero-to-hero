@@ -19,13 +19,14 @@ function AppStatePage({ badge, title, description, details, children }: AppState
   const navigate = useNavigate();
   const auth = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const signOutRole = auth.appUser?.user.platformRole === "candidate" ? "candidate" : "recruiter";
 
   async function handleSignOut() {
     setIsSigningOut(true);
 
     try {
       await auth.signOut();
-      await navigate({ to: "/auth", search: { role: "candidate", mode: "login" } });
+      await navigate({ to: "/auth", search: { role: signOutRole, mode: "login" } });
     } finally {
       setIsSigningOut(false);
     }
@@ -90,6 +91,83 @@ function StepRow({ children }: { children: ReactNode }) {
   );
 }
 
+function formatRecruiterStatus(value: "pending_review" | "approved" | "rejected") {
+  return value.replace("_", " ");
+}
+
+function useRecruiterStatusRefresh(expectedRoute: string) {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
+  const [refreshErrorMessage, setRefreshErrorMessage] = useState<string | null>(null);
+  const refreshInFlightRef = useRef(false);
+  const currentOrganization = auth.appUser?.organizations[0] ?? null;
+
+  const refreshApprovalState = useCallback(async () => {
+    if (refreshInFlightRef.current) {
+      return;
+    }
+
+    refreshInFlightRef.current = true;
+    setIsRefreshing(true);
+    setRefreshErrorMessage(null);
+
+    try {
+      const appUser = await auth.refreshAppUser();
+      setLastCheckedAt(new Date());
+
+      if (!appUser) {
+        setRefreshErrorMessage("The latest account state could not be loaded.");
+        return;
+      }
+
+      const destination = getRouteFromAppUser(appUser);
+
+      if (destination && destination !== expectedRoute) {
+        await navigate({ to: destination });
+      }
+    } catch (error) {
+      setRefreshErrorMessage(error instanceof Error ? error.message : "The latest account state could not be loaded.");
+    } finally {
+      refreshInFlightRef.current = false;
+      setIsRefreshing(false);
+    }
+  }, [auth, expectedRoute, navigate]);
+
+  useEffect(() => {
+    const destination = auth.appUser ? getRouteFromAppUser(auth.appUser) : null;
+
+    if (destination && destination !== expectedRoute) {
+      void navigate({ to: destination });
+    }
+  }, [auth.appUser, expectedRoute, navigate]);
+
+  useEffect(() => {
+    void refreshApprovalState();
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState !== "visible") {
+        return;
+      }
+
+      void refreshApprovalState();
+    }, 15000);
+
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [refreshApprovalState]);
+
+  return {
+    currentOrganization,
+    isRefreshing,
+    lastCheckedAt,
+    refreshErrorMessage,
+    refreshApprovalState,
+  };
+}
+
 export function CandidateOnboardingPage() {
   return (
     <AppStatePage
@@ -136,68 +214,8 @@ export function RecruiterSetupPage() {
 }
 
 export function RecruiterPendingReviewPage() {
-  const auth = useAuth();
-  const navigate = useNavigate();
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
-  const [refreshErrorMessage, setRefreshErrorMessage] = useState<string | null>(null);
-  const refreshInFlightRef = useRef(false);
-  const currentOrganization = auth.appUser?.organizations[0] ?? null;
-
-  const refreshApprovalState = useCallback(async () => {
-    if (refreshInFlightRef.current) {
-      return;
-    }
-
-    refreshInFlightRef.current = true;
-    setIsRefreshing(true);
-    setRefreshErrorMessage(null);
-
-    try {
-      const appUser = await auth.refreshAppUser();
-      setLastCheckedAt(new Date());
-
-      if (!appUser) {
-        setRefreshErrorMessage("The latest account state could not be loaded.");
-        return;
-      }
-
-      const destination = getRouteFromAppUser(appUser);
-
-      if (destination && destination !== AUTH_APP_ROUTES.recruiterPendingReview) {
-        await navigate({ to: destination });
-      }
-    } catch (error) {
-      setRefreshErrorMessage(error instanceof Error ? error.message : "The latest account state could not be loaded.");
-    } finally {
-      refreshInFlightRef.current = false;
-      setIsRefreshing(false);
-    }
-  }, [auth, navigate]);
-
-  useEffect(() => {
-    const destination = auth.appUser ? getRouteFromAppUser(auth.appUser) : null;
-
-    if (destination && destination !== AUTH_APP_ROUTES.recruiterPendingReview) {
-      void navigate({ to: destination });
-    }
-  }, [auth.appUser, navigate]);
-
-  useEffect(() => {
-    void refreshApprovalState();
-
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState !== "visible") {
-        return;
-      }
-
-      void refreshApprovalState();
-    }, 15000);
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [refreshApprovalState]);
+  const { currentOrganization, isRefreshing, lastCheckedAt, refreshErrorMessage, refreshApprovalState } =
+    useRecruiterStatusRefresh(AUTH_APP_ROUTES.recruiterPendingReview);
 
   return (
     <AppStatePage
@@ -219,7 +237,7 @@ export function RecruiterPendingReviewPage() {
           </p>
           <p className="text-sm leading-6 text-[#d6e3eb]">
             {currentOrganization
-              ? `${currentOrganization.name} is currently marked as ${currentOrganization.recruiterStatus.replace("_", " ")}.`
+              ? `${currentOrganization.name} is currently marked as ${formatRecruiterStatus(currentOrganization.recruiterStatus)}.`
               : "Your recruiter organization is still being resolved from the latest account state."}
           </p>
         </div>
@@ -244,6 +262,74 @@ export function RecruiterPendingReviewPage() {
           type="button"
         >
           {isRefreshing ? "Refreshing..." : "Refresh approval status"}
+        </Button>
+      </div>
+    </AppStatePage>
+  );
+}
+
+export function RecruiterReviewUpdatePage() {
+  const { currentOrganization, isRefreshing, lastCheckedAt, refreshErrorMessage, refreshApprovalState } =
+    useRecruiterStatusRefresh(AUTH_APP_ROUTES.recruiterRejected);
+
+  return (
+    <AppStatePage
+      badge="Review update"
+      description={`${
+        currentOrganization?.name ?? "Your recruiter organization"
+      } needs changes before dashboard access and live recruiting actions can be enabled.`}
+      details={[
+        "Review the latest admin note and update the organization details that blocked approval.",
+        "This page refreshes your account state automatically while it remains open.",
+        "If an admin moves the organization back to review or approves it, this route will send you to the right destination automatically.",
+      ]}
+      title="Your recruiter organization needs updates."
+    >
+      <div className="space-y-4 rounded-[4px] border border-[#5b2722] bg-[#2b1715] p-5">
+        <div className="space-y-1">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.18em] text-[#f4b5aa]">
+            Latest review
+          </p>
+          <p className="text-sm leading-6 text-[#f6d1c9]">
+            {currentOrganization
+              ? `${currentOrganization.name} is currently marked as ${formatRecruiterStatus(currentOrganization.recruiterStatus)}.`
+              : "Your recruiter organization is still being resolved from the latest account state."}
+          </p>
+        </div>
+
+        <div className="space-y-2 rounded-[4px] border border-[#6b3029] bg-[#351c19] px-4 py-3">
+          <p className="text-[0.75rem] font-semibold uppercase tracking-[0.16em] text-[#f4b5aa]">Admin note</p>
+          <p className="text-sm leading-6 text-[#f6d1c9]">
+            {currentOrganization?.latestReview?.note?.trim() ||
+              "No note was attached to the latest review. Contact the admin team for clarification before resubmitting."}
+          </p>
+        </div>
+
+        <div className="space-y-2 text-sm text-[#f6d1c9]">
+          <p>
+            {currentOrganization?.latestReview?.createdAt
+              ? `Last reviewed ${new Date(currentOrganization.latestReview.createdAt).toLocaleString()}.`
+              : "Waiting for the latest review record to load."}
+          </p>
+          <p>{lastCheckedAt ? `Last checked ${lastCheckedAt.toLocaleTimeString()}.` : "Checking review status..."}</p>
+        </div>
+
+        {refreshErrorMessage ? (
+          <p className="rounded-[4px] border border-[#7c3b33] bg-[#3b1f1b] px-4 py-3 text-sm text-[#ffd3cb]">
+            {refreshErrorMessage}
+          </p>
+        ) : null}
+
+        <Button
+          className="rounded-[4px] border border-[#f4b5aa] bg-transparent px-6 text-[#f6d1c9] hover:bg-[#44211d]"
+          disabled={isRefreshing}
+          onClick={() => {
+            void refreshApprovalState();
+          }}
+          type="button"
+          variant="outline"
+        >
+          {isRefreshing ? "Refreshing..." : "Refresh review status"}
         </Button>
       </div>
     </AppStatePage>

@@ -2,6 +2,7 @@ export const AUTH_APP_ROUTES = {
     adminRecruiterReview: "/admin/recruiter-review",
     candidateOnboarding: "/candidate/onboarding",
     candidateDashboard: "/candidate/dashboard",
+    recruiterRejected: "/recruiter/review-update",
     recruiterSetup: "/recruiter/setup",
     recruiterPendingReview: "/recruiter/pending-review",
     recruiterDashboard: "/recruiter/dashboard",
@@ -38,9 +39,15 @@ export function getRouteFromAppUser(appUser) {
             if (!firstOrganization) {
                 return AUTH_APP_ROUTES.recruiterSetup;
             }
-            return firstOrganization.recruiterStatus === "approved"
-                ? AUTH_APP_ROUTES.recruiterDashboard
-                : AUTH_APP_ROUTES.recruiterPendingReview;
+            switch (firstOrganization.recruiterStatus) {
+                case "approved":
+                    return AUTH_APP_ROUTES.recruiterDashboard;
+                case "rejected":
+                    return AUTH_APP_ROUTES.recruiterRejected;
+                case "pending_review":
+                default:
+                    return AUTH_APP_ROUTES.recruiterPendingReview;
+            }
         }
         default:
             return null;
