@@ -1,6 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { requestRecruiterOrganizationReview } from "@/api/recruiter";
 import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -124,6 +125,31 @@ export function RecruiterPendingReviewPage() {
 }
 export function RecruiterReviewUpdatePage() {
     const { currentOrganization, isRefreshing, lastCheckedAt, refreshErrorMessage, refreshApprovalState } = useRecruiterStatusRefresh(AUTH_APP_ROUTES.recruiterRejected);
+    const auth = useAuth();
+    const [resubmissionNote, setResubmissionNote] = useState("");
+    const [requestErrorMessage, setRequestErrorMessage] = useState(null);
+    const [isRequestingReview, setIsRequestingReview] = useState(false);
+    async function handleRequestReviewAgain() {
+        if (!auth.accessToken || !currentOrganization) {
+            setRequestErrorMessage("The recruiter organization could not be resolved for resubmission.");
+            return;
+        }
+        setIsRequestingReview(true);
+        setRequestErrorMessage(null);
+        try {
+            await requestRecruiterOrganizationReview(auth.accessToken, currentOrganization.id, {
+                note: resubmissionNote.trim() || undefined,
+            });
+            setResubmissionNote("");
+            await refreshApprovalState();
+        }
+        catch (error) {
+            setRequestErrorMessage(error instanceof Error ? error.message : "The recruiter review request failed.");
+        }
+        finally {
+            setIsRequestingReview(false);
+        }
+    }
     return (_jsx(AppStatePage, { badge: "Review update", description: `${currentOrganization?.name ?? "Your recruiter organization"} needs changes before dashboard access and live recruiting actions can be enabled.`, details: [
             "Review the latest admin note and update the organization details that blocked approval.",
             "This page refreshes your account state automatically while it remains open.",
@@ -133,9 +159,11 @@ export function RecruiterReviewUpdatePage() {
                                 : "Your recruiter organization is still being resolved from the latest account state." })] }), _jsxs("div", { className: "space-y-2 rounded-[4px] border border-[#6b3029] bg-[#351c19] px-4 py-3", children: [_jsx("p", { className: "text-[0.75rem] font-semibold uppercase tracking-[0.16em] text-[#f4b5aa]", children: "Admin note" }), _jsx("p", { className: "text-sm leading-6 text-[#f6d1c9]", children: currentOrganization?.latestReview?.note?.trim() ||
                                 "No note was attached to the latest review. Contact the admin team for clarification before resubmitting." })] }), _jsxs("div", { className: "space-y-2 text-sm text-[#f6d1c9]", children: [_jsx("p", { children: currentOrganization?.latestReview?.createdAt
                                 ? `Last reviewed ${new Date(currentOrganization.latestReview.createdAt).toLocaleString()}.`
-                                : "Waiting for the latest review record to load." }), _jsx("p", { children: lastCheckedAt ? `Last checked ${lastCheckedAt.toLocaleTimeString()}.` : "Checking review status..." })] }), refreshErrorMessage ? (_jsx("p", { className: "rounded-[4px] border border-[#7c3b33] bg-[#3b1f1b] px-4 py-3 text-sm text-[#ffd3cb]", children: refreshErrorMessage })) : null, _jsx(Button, { className: "rounded-[4px] border border-[#f4b5aa] bg-transparent px-6 text-[#f6d1c9] hover:bg-[#44211d]", disabled: isRefreshing, onClick: () => {
-                        void refreshApprovalState();
-                    }, type: "button", variant: "outline", children: isRefreshing ? "Refreshing..." : "Refresh review status" })] }) }));
+                                : "Waiting for the latest review record to load." }), _jsx("p", { children: lastCheckedAt ? `Last checked ${lastCheckedAt.toLocaleTimeString()}.` : "Checking review status..." })] }), _jsxs("label", { className: "block space-y-2", children: [_jsx("span", { className: "text-[0.75rem] font-semibold uppercase tracking-[0.16em] text-[#f4b5aa]", children: "Response note" }), _jsx("textarea", { className: "min-h-24 w-full rounded-[4px] border border-[#7c3b33] bg-[#351c19] px-4 py-3 text-sm text-[#f6d1c9] outline-none transition-colors placeholder:text-[#d5968a] focus:border-[#f4b5aa] focus:ring-2 focus:ring-[#f4b5aa]/20", onChange: (event) => setResubmissionNote(event.target.value), placeholder: "Optional note for the next review cycle.", value: resubmissionNote })] }), refreshErrorMessage ? (_jsx("p", { className: "rounded-[4px] border border-[#7c3b33] bg-[#3b1f1b] px-4 py-3 text-sm text-[#ffd3cb]", children: refreshErrorMessage })) : null, requestErrorMessage ? (_jsx("p", { className: "rounded-[4px] border border-[#7c3b33] bg-[#3b1f1b] px-4 py-3 text-sm text-[#ffd3cb]", children: requestErrorMessage })) : null, _jsxs("div", { className: "flex flex-wrap gap-3", children: [_jsx(Button, { className: "rounded-[4px] bg-[#f4b5aa] px-6 text-[#2b1715] hover:bg-[#f0a79a]", disabled: isRequestingReview || isRefreshing || !currentOrganization, onClick: () => {
+                                void handleRequestReviewAgain();
+                            }, type: "button", children: isRequestingReview ? "Requesting..." : "Request review again" }), _jsx(Button, { className: "rounded-[4px] border border-[#f4b5aa] bg-transparent px-6 text-[#f6d1c9] hover:bg-[#44211d]", disabled: isRefreshing, onClick: () => {
+                                void refreshApprovalState();
+                            }, type: "button", variant: "outline", children: isRefreshing ? "Refreshing..." : "Refresh review status" })] })] }) }));
 }
 export function RecruiterDashboardPage() {
     return (_jsx(AppStatePage, { badge: "Recruiter dashboard", description: "Your recruiter organization is approved. This route is the handoff point for the real recruiter workspace.", details: [

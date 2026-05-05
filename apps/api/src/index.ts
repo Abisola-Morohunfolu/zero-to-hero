@@ -6,6 +6,7 @@ import express from "express";
 import { env } from "./config/env";
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
+import { recruiterRouter } from "./routes/recruiter";
 
 const app = express();
 const port = env.port;
@@ -92,6 +93,7 @@ app.get("/", (_request, response) => {
       "/api/auth/me",
       "/api/admin/organizations/recruiter-review-queue",
       "/api/admin/organizations/:organizationId/recruiter-status",
+      "/api/recruiter/organizations/:organizationId/request-review",
     ],
   });
 });
@@ -111,6 +113,7 @@ app.get("/api/bootstrap", (_request, response) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/admin", adminRouter);
+app.use("/api/recruiter", recruiterRouter);
 
 app.listen(port, () => {
   console.log(`zero-to-hero-api listening on http://localhost:${port}`);

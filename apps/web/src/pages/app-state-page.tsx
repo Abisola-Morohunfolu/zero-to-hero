@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
+import { requestRecruiterOrganizationReview } from "@/api/recruiter";
 import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -271,6 +272,32 @@ export function RecruiterPendingReviewPage() {
 export function RecruiterReviewUpdatePage() {
   const { currentOrganization, isRefreshing, lastCheckedAt, refreshErrorMessage, refreshApprovalState } =
     useRecruiterStatusRefresh(AUTH_APP_ROUTES.recruiterRejected);
+  const auth = useAuth();
+  const [resubmissionNote, setResubmissionNote] = useState("");
+  const [requestErrorMessage, setRequestErrorMessage] = useState<string | null>(null);
+  const [isRequestingReview, setIsRequestingReview] = useState(false);
+
+  async function handleRequestReviewAgain() {
+    if (!auth.accessToken || !currentOrganization) {
+      setRequestErrorMessage("The recruiter organization could not be resolved for resubmission.");
+      return;
+    }
+
+    setIsRequestingReview(true);
+    setRequestErrorMessage(null);
+
+    try {
+      await requestRecruiterOrganizationReview(auth.accessToken, currentOrganization.id, {
+        note: resubmissionNote.trim() || undefined,
+      });
+      setResubmissionNote("");
+      await refreshApprovalState();
+    } catch (error) {
+      setRequestErrorMessage(error instanceof Error ? error.message : "The recruiter review request failed.");
+    } finally {
+      setIsRequestingReview(false);
+    }
+  }
 
   return (
     <AppStatePage
@@ -314,23 +341,53 @@ export function RecruiterReviewUpdatePage() {
           <p>{lastCheckedAt ? `Last checked ${lastCheckedAt.toLocaleTimeString()}.` : "Checking review status..."}</p>
         </div>
 
+        <label className="block space-y-2">
+          <span className="text-[0.75rem] font-semibold uppercase tracking-[0.16em] text-[#f4b5aa]">
+            Response note
+          </span>
+          <textarea
+            className="min-h-24 w-full rounded-[4px] border border-[#7c3b33] bg-[#351c19] px-4 py-3 text-sm text-[#f6d1c9] outline-none transition-colors placeholder:text-[#d5968a] focus:border-[#f4b5aa] focus:ring-2 focus:ring-[#f4b5aa]/20"
+            onChange={(event) => setResubmissionNote(event.target.value)}
+            placeholder="Optional note for the next review cycle."
+            value={resubmissionNote}
+          />
+        </label>
+
         {refreshErrorMessage ? (
           <p className="rounded-[4px] border border-[#7c3b33] bg-[#3b1f1b] px-4 py-3 text-sm text-[#ffd3cb]">
             {refreshErrorMessage}
           </p>
         ) : null}
 
-        <Button
-          className="rounded-[4px] border border-[#f4b5aa] bg-transparent px-6 text-[#f6d1c9] hover:bg-[#44211d]"
-          disabled={isRefreshing}
-          onClick={() => {
-            void refreshApprovalState();
-          }}
-          type="button"
-          variant="outline"
-        >
-          {isRefreshing ? "Refreshing..." : "Refresh review status"}
-        </Button>
+        {requestErrorMessage ? (
+          <p className="rounded-[4px] border border-[#7c3b33] bg-[#3b1f1b] px-4 py-3 text-sm text-[#ffd3cb]">
+            {requestErrorMessage}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap gap-3">
+          <Button
+            className="rounded-[4px] bg-[#f4b5aa] px-6 text-[#2b1715] hover:bg-[#f0a79a]"
+            disabled={isRequestingReview || isRefreshing || !currentOrganization}
+            onClick={() => {
+              void handleRequestReviewAgain();
+            }}
+            type="button"
+          >
+            {isRequestingReview ? "Requesting..." : "Request review again"}
+          </Button>
+          <Button
+            className="rounded-[4px] border border-[#f4b5aa] bg-transparent px-6 text-[#f6d1c9] hover:bg-[#44211d]"
+            disabled={isRefreshing}
+            onClick={() => {
+              void refreshApprovalState();
+            }}
+            type="button"
+            variant="outline"
+          >
+            {isRefreshing ? "Refreshing..." : "Refresh review status"}
+          </Button>
+        </div>
       </div>
     </AppStatePage>
   );
