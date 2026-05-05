@@ -90,6 +90,7 @@ app.get("/", (_request, response) => {
       "/health",
       "/api/bootstrap",
       "/api/auth/me",
+      "/api/admin/organizations/recruiter-review-queue",
       "/api/admin/organizations/:organizationId/recruiter-status",
     ],
   });

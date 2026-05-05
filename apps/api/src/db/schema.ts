@@ -1,4 +1,4 @@
-import { bigint, jsonb, pgSchema, text, uuid } from "drizzle-orm/pg-core";
+import { bigint, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { ACCOUNT_STATUSES, APP_ROLES, ORGANIZATION_ROLES, RECRUITER_STATUSES } from "../types/auth";
 
@@ -50,6 +50,7 @@ export const organizations = publicSchema.table("organizations", {
   name: text("name").notNull(),
   recruiterStatus: recruiterStatusEnum("recruiter_status").notNull().default("pending_review"),
   createdByUserId: uuid("created_by_user_id").references(() => authUsers.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
 export const organizationMemberships = publicSchema.table("organization_memberships", {
@@ -61,6 +62,7 @@ export const organizationMemberships = publicSchema.table("organization_membersh
     .notNull()
     .references(() => authUsers.id, { onDelete: "cascade" }),
   role: organizationRoleEnum("role").notNull().default("owner"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
 export const candidateProfiles = publicSchema.table("candidate_profiles", {
@@ -82,6 +84,7 @@ export const recruiterProfiles = publicSchema.table("recruiter_profiles", {
     .references(() => authUsers.id, { onDelete: "cascade" }),
   firstName: text("first_name"),
   lastName: text("last_name"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
 export const notifications = publicSchema.table("notifications", {
@@ -106,6 +109,7 @@ export const organizationReviewEvents = publicSchema.table("organization_review_
   fromStatus: recruiterStatusEnum("from_status"),
   toStatus: recruiterStatusEnum("to_status").notNull(),
   note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
 export const auditLogs = publicSchema.table("audit_logs", {

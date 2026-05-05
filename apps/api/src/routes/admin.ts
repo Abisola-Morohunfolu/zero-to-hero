@@ -3,6 +3,7 @@ import { Router } from "express";
 import { DatabaseConfigurationError } from "../db/client";
 import { authenticateRequest } from "../middleware/authenticate-request";
 import { requireRole } from "../middleware/require-role";
+import { listOrganizationsForReview } from "../services/list-organizations-for-review";
 import {
   OrganizationReviewNotFoundError,
   reviewOrganization,
@@ -50,6 +51,46 @@ function parseReviewOrganizationRequestBody(body: unknown): ReviewOrganizationRe
     note: readOptionalString(body.note),
   };
 }
+
+adminRouter.get("/organizations/recruiter-review-queue", authenticateRequest, requireRole("admin"), async (request, response) => {
+  const recruiterStatusCandidate = request.query.recruiterStatus;
+  const recruiterStatus =
+    recruiterStatusCandidate === undefined
+      ? "pending_review"
+      : typeof recruiterStatusCandidate === "string" && isRecruiterStatus(recruiterStatusCandidate)
+        ? recruiterStatusCandidate
+        : null;
+
+  if (!recruiterStatus) {
+    response.status(400).json({
+      error: "invalid_recruiter_status",
+      message: "recruiterStatus must be one of pending_review, approved, or rejected.",
+    });
+    return;
+  }
+
+  try {
+    const result = await listOrganizationsForReview({
+      recruiterStatus,
+    });
+
+    response.json(result);
+  } catch (error) {
+    if (error instanceof DatabaseConfigurationError) {
+      response.status(503).json({
+        error: "database_not_configured",
+        message: "The API database connection is not configured.",
+      });
+      return;
+    }
+
+    console.error("failed to load recruiter review queue", error);
+    response.status(500).json({
+      error: "recruiter_review_queue_failed",
+      message: "The API failed while loading the recruiter review queue.",
+    });
+  }
+});
 
 adminRouter.patch(
   "/organizations/:organizationId/recruiter-status",
