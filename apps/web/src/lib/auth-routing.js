@@ -1,4 +1,5 @@
 export const AUTH_APP_ROUTES = {
+    adminRecruiterReview: "/admin/recruiter-review",
     candidateOnboarding: "/candidate/onboarding",
     candidateDashboard: "/candidate/dashboard",
     recruiterSetup: "/recruiter/setup",
@@ -26,6 +27,8 @@ export function getRouteFromAppUser(appUser) {
         return null;
     }
     switch (appUser.user.platformRole) {
+        case "admin":
+            return AUTH_APP_ROUTES.adminRecruiterReview;
         case "candidate":
             return appUser.candidateProfile?.onboardingStatus === "completed"
                 ? AUTH_APP_ROUTES.candidateDashboard

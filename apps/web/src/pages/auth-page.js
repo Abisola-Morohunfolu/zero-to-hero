@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { provisionUser } from "@/api/auth";
+import { getMe, provisionUser } from "@/api/auth";
 import { useAuth } from "@/auth/auth-context";
 import { getRouteFromAppUser, getRouteFromProvisioningNextStep } from "@/lib/auth-routing";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -111,7 +111,21 @@ export function AuthPage() {
             if (error) {
                 throw error;
             }
-            const provisionedUser = await provisionUser(data.session.access_token, {
+            const accessToken = data.session.access_token;
+            const existingAppUser = await getMe(accessToken);
+            if (existingAppUser.user.platformRole) {
+                auth.setAppUser(existingAppUser);
+                const destination = getRouteFromAppUser(existingAppUser);
+                if (destination) {
+                    await navigate({ to: destination });
+                    return;
+                }
+                setErrorMessage(existingAppUser.user.accountStatus === "suspended"
+                    ? "This account is suspended."
+                    : "This account is signed in but does not have an available app destination.");
+                return;
+            }
+            const provisionedUser = await provisionUser(accessToken, {
                 intendedRole: isCandidate ? "candidate" : "recruiter",
                 organizationName: !isCandidate ? trimmedOrganizationName || undefined : undefined,
             });

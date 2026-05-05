@@ -1,6 +1,7 @@
 import type { AppUserResponse, ProvisionResponse } from "@/api/auth";
 
 export const AUTH_APP_ROUTES = {
+  adminRecruiterReview: "/admin/recruiter-review",
   candidateOnboarding: "/candidate/onboarding",
   candidateDashboard: "/candidate/dashboard",
   recruiterSetup: "/recruiter/setup",
@@ -35,6 +36,8 @@ export function getRouteFromAppUser(appUser: AppUserResponse): AuthAppRoute | nu
   }
 
   switch (appUser.user.platformRole) {
+    case "admin":
+      return AUTH_APP_ROUTES.adminRecruiterReview;
     case "candidate":
       return appUser.candidateProfile?.onboardingStatus === "completed"
         ? AUTH_APP_ROUTES.candidateDashboard

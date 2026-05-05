@@ -1,6 +1,7 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { RequireAuth } from "@/auth/require-auth";
+import { AdminRecruiterReviewPage } from "@/pages/admin-review-page";
 import { CandidateDashboardPage, CandidateOnboardingPage, RecruiterDashboardPage, RecruiterPendingReviewPage, RecruiterSetupPage, } from "@/pages/app-state-page";
 import { AuthPage } from "@/pages/auth-page";
 import { ResourcesPage } from "@/pages/resources-page";
@@ -25,6 +26,11 @@ const resourcesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/resources",
     component: ResourcesPage,
+});
+const adminRecruiterReviewRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/admin/recruiter-review",
+    component: () => (_jsx(RequireAuth, { allowedRoles: ["admin"], loginRole: "recruiter", children: _jsx(AdminRecruiterReviewPage, {}) })),
 });
 const candidateOnboardingRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -55,6 +61,7 @@ const routeTree = rootRoute.addChildren([
     homeRoute,
     authRoute,
     resourcesRoute,
+    adminRecruiterReviewRoute,
     candidateOnboardingRoute,
     candidateDashboardRoute,
     recruiterSetupRoute,

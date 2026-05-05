@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 
 import { RequireAuth } from "@/auth/require-auth";
+import { AdminRecruiterReviewPage } from "@/pages/admin-review-page";
 import {
   CandidateDashboardPage,
   CandidateOnboardingPage,
@@ -40,6 +41,16 @@ const resourcesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/resources",
   component: ResourcesPage,
+});
+
+const adminRecruiterReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/admin/recruiter-review",
+  component: () => (
+    <RequireAuth allowedRoles={["admin"]} loginRole="recruiter">
+      <AdminRecruiterReviewPage />
+    </RequireAuth>
+  ),
 });
 
 const candidateOnboardingRoute = createRoute({
@@ -96,6 +107,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   authRoute,
   resourcesRoute,
+  adminRecruiterReviewRoute,
   candidateOnboardingRoute,
   candidateDashboardRoute,
   recruiterSetupRoute,
