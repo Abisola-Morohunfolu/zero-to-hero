@@ -1,16 +1,17 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getSupabaseClient } from "@/lib/supabase";
 function AppStatePage({ badge, title, description, details }) {
     const navigate = useNavigate();
+    const auth = useAuth();
     const [isSigningOut, setIsSigningOut] = useState(false);
     async function handleSignOut() {
         setIsSigningOut(true);
         try {
-            await getSupabaseClient().auth.signOut();
+            await auth.signOut();
             await navigate({ to: "/auth", search: { role: "candidate", mode: "login" } });
         }
         finally {

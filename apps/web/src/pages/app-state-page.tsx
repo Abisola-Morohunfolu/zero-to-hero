@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
+import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { getSupabaseClient } from "@/lib/supabase";
 
 type AppStatePageProps = {
   badge: string;
@@ -15,13 +15,14 @@ type AppStatePageProps = {
 
 function AppStatePage({ badge, title, description, details }: AppStatePageProps) {
   const navigate = useNavigate();
+  const auth = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   async function handleSignOut() {
     setIsSigningOut(true);
 
     try {
-      await getSupabaseClient().auth.signOut();
+      await auth.signOut();
       await navigate({ to: "/auth", search: { role: "candidate", mode: "login" } });
     } finally {
       setIsSigningOut(false);

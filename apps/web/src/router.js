@@ -1,5 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import { RequireAuth } from "@/auth/require-auth";
 import { CandidateDashboardPage, CandidateOnboardingPage, RecruiterDashboardPage, RecruiterPendingReviewPage, RecruiterSetupPage, } from "@/pages/app-state-page";
 import { AuthPage } from "@/pages/auth-page";
 import { ResourcesPage } from "@/pages/resources-page";
@@ -28,27 +29,27 @@ const resourcesRoute = createRoute({
 const candidateOnboardingRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/candidate/onboarding",
-    component: CandidateOnboardingPage,
+    component: () => (_jsx(RequireAuth, { allowedRoles: ["candidate"], loginRole: "candidate", children: _jsx(CandidateOnboardingPage, {}) })),
 });
 const candidateDashboardRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/candidate/dashboard",
-    component: CandidateDashboardPage,
+    component: () => (_jsx(RequireAuth, { allowedRoles: ["candidate"], loginRole: "candidate", children: _jsx(CandidateDashboardPage, {}) })),
 });
 const recruiterSetupRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/recruiter/setup",
-    component: RecruiterSetupPage,
+    component: () => (_jsx(RequireAuth, { allowedRoles: ["recruiter"], loginRole: "recruiter", children: _jsx(RecruiterSetupPage, {}) })),
 });
 const recruiterPendingReviewRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/recruiter/pending-review",
-    component: RecruiterPendingReviewPage,
+    component: () => (_jsx(RequireAuth, { allowedRoles: ["recruiter"], loginRole: "recruiter", children: _jsx(RecruiterPendingReviewPage, {}) })),
 });
 const recruiterDashboardRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/recruiter/dashboard",
-    component: RecruiterDashboardPage,
+    component: () => (_jsx(RequireAuth, { allowedRoles: ["recruiter"], loginRole: "recruiter", children: _jsx(RecruiterDashboardPage, {}) })),
 });
 const routeTree = rootRoute.addChildren([
     homeRoute,

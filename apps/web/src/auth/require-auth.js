@@ -1,0 +1,41 @@
+import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { useEffect } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { getRouteFromAppUser } from "@/lib/auth-routing";
+import { useAuth } from "./auth-context";
+export function RequireAuth({ allowedRoles, loginRole, children }) {
+    const navigate = useNavigate();
+    const auth = useAuth();
+    useEffect(() => {
+        if (auth.status === "loading") {
+            return;
+        }
+        if (auth.status === "anonymous") {
+            void navigate({ to: "/auth", search: { role: loginRole, mode: "login" } });
+            return;
+        }
+        if (!auth.appUser) {
+            void navigate({ to: "/auth", search: { role: loginRole, mode: "login" } });
+            return;
+        }
+        const role = auth.appUser.user.platformRole;
+        if (!role || !allowedRoles.includes(role)) {
+            const destination = getRouteFromAppUser(auth.appUser);
+            void navigate(destination ? { to: destination } : { to: "/" });
+        }
+    }, [allowedRoles, auth.appUser, auth.status, loginRole, navigate]);
+    if (auth.status === "loading") {
+        return _jsx(AuthStatusShell, { description: "Checking your session and loading the correct workspace.", title: "Loading your account..." });
+    }
+    if (auth.status === "anonymous" || !auth.appUser) {
+        return null;
+    }
+    const role = auth.appUser.user.platformRole;
+    if (!role || !allowedRoles.includes(role)) {
+        return null;
+    }
+    return _jsx(_Fragment, { children: children });
+}
+function AuthStatusShell({ description, title }) {
+    return (_jsx("main", { className: "flex min-h-screen items-center justify-center bg-[#11161b] px-6 text-white", children: _jsxs("div", { className: "max-w-md space-y-3 rounded-[4px] border border-[#24323d] bg-[#152028] p-8 text-center shadow-[0_30px_60px_rgba(0,0,0,0.25)]", children: [_jsx("p", { className: "text-[0.75rem] font-semibold uppercase tracking-[0.18em] text-[#d6ab54]", children: "Session" }), _jsx("h1", { className: "font-display text-3xl tracking-[-0.03em] text-white", children: title }), _jsx("p", { className: "text-sm leading-6 text-[#9ab0bf]", children: description })] }) }));
+}

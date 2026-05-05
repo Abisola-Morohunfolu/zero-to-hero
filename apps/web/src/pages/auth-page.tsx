@@ -1,4 +1,4 @@
-import type { FormEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
@@ -8,11 +8,13 @@ import {
   LockKeyhole,
   UserRound,
 } from "lucide-react";
+import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getMe, provisionUser, type ProvisionResponse } from "@/api/auth";
+import { provisionUser, type ProvisionResponse } from "@/api/auth";
+import { useAuth } from "@/auth/auth-context";
 import { getRouteFromAppUser, getRouteFromProvisioningNextStep } from "@/lib/auth-routing";
 import { getSupabaseClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -52,17 +54,20 @@ type AuthOutcome =
       email: string;
     };
 
+type AuthFormValues = {
+  firstName: string;
+  lastName: string;
+  organizationName: string;
+  email: string;
+  password: string;
+};
+
 export function AuthPage() {
   const search = useSearch({ from: "/auth" });
+  const auth = useAuth();
   const navigate = useNavigate();
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [organizationName, setOrganizationName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [authOutcome, setAuthOutcome] = useState<AuthOutcome | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const isCandidate = search.role !== "recruiter";
   const isSignup = search.mode !== "login";
   const isRecruiterSignup = isSignup && !isCandidate;
@@ -76,64 +81,42 @@ export function AuthPage() {
   const proTip = isCandidate
     ? "Complete your profile after signing up to increase visibility by 3x."
     : "Complete your company profile after signing up to improve matching quality.";
+  const activeErrorMessage = errorMessage ?? auth.errorMessage;
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<AuthFormValues>({
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      organizationName: "",
+      email: "",
+      password: "",
+    },
+    shouldUnregister: true,
+  });
 
   useEffect(() => {
-    let isCancelled = false;
-
-    async function routeExistingSession() {
-      try {
-        const supabase = getSupabaseClient();
-        const { data, error } = await supabase.auth.getSession();
-
-        if (error) {
-          throw error;
-        }
-
-        const accessToken = data.session?.access_token;
-
-        if (!accessToken) {
-          return;
-        }
-
-        const appUser = await getMe(accessToken);
-        const destination = getRouteFromAppUser(appUser);
-
-        if (!isCancelled && destination) {
-          await navigate({ to: destination });
-        }
-      } catch (error) {
-        if (!isCancelled) {
-          setErrorMessage(error instanceof Error ? error.message : "Authentication failed.");
-        }
-      }
-    }
-
-    void routeExistingSession();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [navigate]);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const trimmedEmail = email.trim();
-    const trimmedFirstName = firstName.trim();
-    const trimmedLastName = lastName.trim();
-    const trimmedOrganizationName = organizationName.trim();
-
-    if (!trimmedEmail || !password) {
-      setErrorMessage("Enter your email address and password.");
+    if (auth.status !== "authenticated" || !auth.appUser) {
       return;
     }
 
-    if (isRecruiterSignup && !trimmedOrganizationName) {
-      setErrorMessage("Enter your company or organization name to continue.");
+    const destination = getRouteFromAppUser(auth.appUser);
+
+    if (!destination) {
       return;
     }
 
-    setIsSubmitting(true);
+    void navigate({ to: destination });
+  }, [auth.appUser, auth.status, navigate]);
+
+  const onSubmit = handleSubmit(async (values) => {
+    const trimmedEmail = values.email.trim();
+    const trimmedFirstName = values.firstName.trim();
+    const trimmedLastName = values.lastName.trim();
+    const trimmedOrganizationName = values.organizationName.trim();
+
     setErrorMessage(null);
     setAuthOutcome(null);
 
@@ -143,7 +126,7 @@ export function AuthPage() {
       if (isSignup) {
         const { data, error } = await supabase.auth.signUp({
           email: trimmedEmail,
-          password,
+          password: values.password,
           options: {
             data: {
               first_name: trimmedFirstName || undefined,
@@ -173,6 +156,7 @@ export function AuthPage() {
           lastName: trimmedLastName || undefined,
           organizationName: isRecruiterSignup ? trimmedOrganizationName || undefined : undefined,
         });
+        auth.setAppUser(provisionedUser);
 
         const destination =
           getRouteFromProvisioningNextStep(provisionedUser.provisioning.nextStep) ??
@@ -189,7 +173,7 @@ export function AuthPage() {
 
       const { data, error } = await supabase.auth.signInWithPassword({
         email: trimmedEmail,
-        password,
+        password: values.password,
       });
 
       if (error) {
@@ -200,6 +184,7 @@ export function AuthPage() {
         intendedRole: isCandidate ? "candidate" : "recruiter",
         organizationName: !isCandidate ? trimmedOrganizationName || undefined : undefined,
       });
+      auth.setAppUser(provisionedUser);
 
       const destination =
         getRouteFromProvisioningNextStep(provisionedUser.provisioning.nextStep) ??
@@ -213,10 +198,8 @@ export function AuthPage() {
       setAuthOutcome({ kind: "provisioned", data: provisionedUser });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Authentication failed.");
-    } finally {
-      setIsSubmitting(false);
     }
-  }
+  });
 
   return (
     <main className="min-h-screen bg-[#242120]">
@@ -306,7 +289,7 @@ export function AuthPage() {
               </div>
             </div>
 
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-6" onSubmit={onSubmit}>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Button
                   className="h-[42px] rounded-none border border-[#e8e2d7] bg-white text-base font-normal text-[#1e1b15] hover:bg-[#faf7f2]"
@@ -343,48 +326,50 @@ export function AuthPage() {
               <div className="space-y-4">
                 {isSignup ? (
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label="First name">
-                      <Input
-                        onChange={(event) => setFirstName(event.target.value)}
-                        placeholder="John"
-                        value={firstName}
-                      />
+                    <Field error={errors.firstName?.message} label="First name">
+                      <Input placeholder="John" {...register("firstName")} />
                     </Field>
-                    <Field label="Last name">
-                      <Input
-                        onChange={(event) => setLastName(event.target.value)}
-                        placeholder="Doe"
-                        value={lastName}
-                      />
+                    <Field error={errors.lastName?.message} label="Last name">
+                      <Input placeholder="Doe" {...register("lastName")} />
                     </Field>
                   </div>
                 ) : null}
 
                 {isRecruiterSignup ? (
-                  <Field label="Company name">
+                  <Field error={errors.organizationName?.message} label="Company name">
                     <Input
-                      onChange={(event) => setOrganizationName(event.target.value)}
                       placeholder="Acme Talent"
-                      value={organizationName}
+                      {...register("organizationName", {
+                        required: "Enter your company or organization name to continue.",
+                        validate: (value) =>
+                          value.trim().length > 0 || "Enter your company or organization name to continue.",
+                      })}
                     />
                   </Field>
                 ) : null}
 
-                <Field label="Email address">
+                <Field error={errors.email?.message} label="Email address">
                   <Input
-                    onChange={(event) => setEmail(event.target.value)}
                     placeholder="name@company.com"
                     type="email"
-                    value={email}
+                    {...register("email", {
+                      required: "Enter your email address.",
+                      validate: (value) => value.trim().length > 0 || "Enter your email address.",
+                    })}
                   />
                 </Field>
 
-                <Field hint={isSignup ? "Min. 8 characters with at least one number." : undefined} label="Password">
+                <Field
+                  error={errors.password?.message}
+                  hint={isSignup ? "Min. 8 characters with at least one number." : undefined}
+                  label="Password"
+                >
                   <Input
-                    onChange={(event) => setPassword(event.target.value)}
                     placeholder="••••••••"
                     type="password"
-                    value={password}
+                    {...register("password", {
+                      required: "Enter your password.",
+                    })}
                   />
                 </Field>
               </div>
@@ -397,9 +382,9 @@ export function AuthPage() {
                 {isSubmitting ? (isSignup ? "Creating account..." : "Logging in...") : ctaLabel}
               </Button>
 
-              {errorMessage ? (
+              {activeErrorMessage ? (
                 <p className="rounded-[4px] border border-[#e7c9c0] bg-[#fff1ed] px-4 py-3 text-sm text-[#8a3b2e]">
-                  {errorMessage}
+                  {activeErrorMessage}
                 </p>
               ) : null}
 
@@ -462,10 +447,12 @@ export function AuthPage() {
 
 function Field({
   children,
+  error,
   hint,
   label,
 }: {
   children: ReactNode;
+  error?: string;
   hint?: string;
   label: string;
 }) {
@@ -475,7 +462,8 @@ function Field({
         {label}
       </span>
       {children}
-      {hint ? <span className="block text-[11px] leading-[1.5] text-[#43474b]">{hint}</span> : null}
+      {error ? <span className="block text-[11px] leading-[1.5] text-[#8a3b2e]">{error}</span> : null}
+      {!error && hint ? <span className="block text-[11px] leading-[1.5] text-[#43474b]">{hint}</span> : null}
     </label>
   );
 }

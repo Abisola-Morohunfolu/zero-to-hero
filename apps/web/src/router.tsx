@@ -1,5 +1,6 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 
+import { RequireAuth } from "@/auth/require-auth";
 import {
   CandidateDashboardPage,
   CandidateOnboardingPage,
@@ -44,31 +45,51 @@ const resourcesRoute = createRoute({
 const candidateOnboardingRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/candidate/onboarding",
-  component: CandidateOnboardingPage,
+  component: () => (
+    <RequireAuth allowedRoles={["candidate"]} loginRole="candidate">
+      <CandidateOnboardingPage />
+    </RequireAuth>
+  ),
 });
 
 const candidateDashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/candidate/dashboard",
-  component: CandidateDashboardPage,
+  component: () => (
+    <RequireAuth allowedRoles={["candidate"]} loginRole="candidate">
+      <CandidateDashboardPage />
+    </RequireAuth>
+  ),
 });
 
 const recruiterSetupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/recruiter/setup",
-  component: RecruiterSetupPage,
+  component: () => (
+    <RequireAuth allowedRoles={["recruiter"]} loginRole="recruiter">
+      <RecruiterSetupPage />
+    </RequireAuth>
+  ),
 });
 
 const recruiterPendingReviewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/recruiter/pending-review",
-  component: RecruiterPendingReviewPage,
+  component: () => (
+    <RequireAuth allowedRoles={["recruiter"]} loginRole="recruiter">
+      <RecruiterPendingReviewPage />
+    </RequireAuth>
+  ),
 });
 
 const recruiterDashboardRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/recruiter/dashboard",
-  component: RecruiterDashboardPage,
+  component: () => (
+    <RequireAuth allowedRoles={["recruiter"]} loginRole="recruiter">
+      <RecruiterDashboardPage />
+    </RequireAuth>
+  ),
 });
 
 const routeTree = rootRoute.addChildren([
