@@ -12,6 +12,8 @@ import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
+const REVIEW_STATUS_OPTIONS: RecruiterStatus[] = ["pending_review", "approved", "rejected"];
+
 function formatContactName(organization: RecruiterReviewQueueResponse["organizations"][number]) {
   const primaryContact = organization.primaryContact;
 
@@ -34,16 +36,33 @@ function formatTimestamp(value: string | null) {
   }).format(new Date(value));
 }
 
+function formatRecruiterStatus(value: RecruiterStatus) {
+  return value.replace("_", " ");
+}
+
+function getQueueDescription(recruiterStatus: RecruiterStatus) {
+  switch (recruiterStatus) {
+    case "approved":
+      return "This view shows recruiter organizations that are already approved for dashboard access and live recruiting actions.";
+    case "rejected":
+      return "This view shows recruiter organizations that were rejected and may need another review pass after changes.";
+    case "pending_review":
+    default:
+      return "This view shows recruiter organizations waiting for approval before dashboard access, candidate discovery, and publishing are enabled.";
+  }
+}
+
 export function AdminRecruiterReviewPage() {
   const auth = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [activeStatusFilter, setActiveStatusFilter] = useState<RecruiterStatus>("pending_review");
   const [notesByOrganizationId, setNotesByOrganizationId] = useState<Record<number, string>>({});
   const [isSigningOut, setIsSigningOut] = useState(false);
   const accessToken = auth.accessToken;
   const queueQuery = useQuery({
-    queryKey: ["admin", "recruiter-review-queue", "pending_review"],
-    queryFn: () => getRecruiterReviewQueue(accessToken!, "pending_review"),
+    queryKey: ["admin", "recruiter-review-queue", activeStatusFilter],
+    queryFn: () => getRecruiterReviewQueue(accessToken!, activeStatusFilter),
     enabled: Boolean(accessToken),
   });
   const reviewMutation = useMutation({
@@ -93,8 +112,7 @@ export function AdminRecruiterReviewPage() {
               Review recruiter organizations.
             </h1>
             <p className="max-w-3xl text-base leading-7 text-[#9ab0bf]">
-              This queue shows recruiter organizations waiting for approval before dashboard access,
-              candidate discovery, and publishing are enabled.
+              {getQueueDescription(activeStatusFilter)}
             </p>
           </div>
 
@@ -114,9 +132,29 @@ export function AdminRecruiterReviewPage() {
           </div>
         </section>
 
+        <section className="flex flex-wrap gap-3">
+          {REVIEW_STATUS_OPTIONS.map((statusOption) => (
+            <Button
+              className={
+                activeStatusFilter === statusOption
+                  ? "border border-[#d6ab54] bg-[#d6ab54] text-[#11161b] hover:bg-[#c19846]"
+                  : "border border-[#314656] bg-[#152028] text-[#d6e3eb] hover:bg-[#1d2b36]"
+              }
+              key={statusOption}
+              onClick={() => {
+                setActiveStatusFilter(statusOption);
+              }}
+              type="button"
+              variant="outline"
+            >
+              {formatRecruiterStatus(statusOption)}
+            </Button>
+          ))}
+        </section>
+
         {queueQuery.isLoading ? (
           <QueueStatusCard
-            description="Loading organizations that are waiting for recruiter approval."
+            description={`Loading recruiter organizations with status ${formatRecruiterStatus(activeStatusFilter)}.`}
             title="Loading review queue..."
           />
         ) : null}
@@ -131,8 +169,8 @@ export function AdminRecruiterReviewPage() {
 
         {queueQuery.data && queueQuery.data.organizations.length === 0 ? (
           <QueueStatusCard
-            description="There are no recruiter organizations waiting for review right now."
-            title="The pending-review queue is empty."
+            description={`There are no recruiter organizations with status ${formatRecruiterStatus(activeStatusFilter)} right now.`}
+            title={`The ${formatRecruiterStatus(activeStatusFilter)} queue is empty.`}
           />
         ) : null}
 
@@ -160,7 +198,7 @@ export function AdminRecruiterReviewPage() {
                             {organization.name}
                           </h2>
                           <span className="rounded-full border border-[#314656] bg-[#0f171d] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#d6ab54]">
-                            {organization.recruiterStatus.replace("_", " ")}
+                            {formatRecruiterStatus(organization.recruiterStatus)}
                           </span>
                         </div>
                         <p className="text-sm leading-6 text-[#9ab0bf]">
@@ -179,7 +217,7 @@ export function AdminRecruiterReviewPage() {
                           label="Latest review"
                           value={
                             organization.latestReview
-                              ? `${organization.latestReview.toStatus.replace("_", " ")} on ${formatTimestamp(
+                              ? `${formatRecruiterStatus(organization.latestReview.toStatus)} on ${formatTimestamp(
                                   organization.latestReview.createdAt,
                                 )}`
                               : "No review history yet"
@@ -198,7 +236,7 @@ export function AdminRecruiterReviewPage() {
                           Review action
                         </p>
                         <p className="text-sm leading-6 text-[#9ab0bf]">
-                          Add a note if you need to leave context for the recruiter before approving or rejecting.
+                          Add a note if you need to leave context for the recruiter before changing review status.
                         </p>
                       </div>
 
@@ -226,33 +264,53 @@ export function AdminRecruiterReviewPage() {
                       ) : null}
 
                       <div className="flex flex-wrap gap-3">
-                        <Button
-                          className="bg-[#d6ab54] text-[#11161b] hover:bg-[#c19846]"
-                          disabled={isMutatingOrganization}
-                          onClick={() =>
-                            reviewMutation.mutate({
-                              organizationId: organization.id,
-                              recruiterStatus: "approved",
-                            })
-                          }
-                          type="button"
-                        >
-                          {isMutatingOrganization ? "Saving..." : "Approve"}
-                        </Button>
-                        <Button
-                          className="border border-[#5b2722] bg-transparent text-[#f4b5aa] hover:bg-[#2b1715]"
-                          disabled={isMutatingOrganization}
-                          onClick={() =>
-                            reviewMutation.mutate({
-                              organizationId: organization.id,
-                              recruiterStatus: "rejected",
-                            })
-                          }
-                          type="button"
-                          variant="outline"
-                        >
-                          Reject
-                        </Button>
+                        {organization.recruiterStatus !== "approved" ? (
+                          <Button
+                            className="bg-[#d6ab54] text-[#11161b] hover:bg-[#c19846]"
+                            disabled={isMutatingOrganization}
+                            onClick={() =>
+                              reviewMutation.mutate({
+                                organizationId: organization.id,
+                                recruiterStatus: "approved",
+                              })
+                            }
+                            type="button"
+                          >
+                            {isMutatingOrganization ? "Saving..." : "Approve"}
+                          </Button>
+                        ) : null}
+                        {organization.recruiterStatus !== "rejected" ? (
+                          <Button
+                            className="border border-[#5b2722] bg-transparent text-[#f4b5aa] hover:bg-[#2b1715]"
+                            disabled={isMutatingOrganization}
+                            onClick={() =>
+                              reviewMutation.mutate({
+                                organizationId: organization.id,
+                                recruiterStatus: "rejected",
+                              })
+                            }
+                            type="button"
+                            variant="outline"
+                          >
+                            Reject
+                          </Button>
+                        ) : null}
+                        {organization.recruiterStatus !== "pending_review" ? (
+                          <Button
+                            className="border border-[#314656] bg-transparent text-[#d6e3eb] hover:bg-[#1d2b36]"
+                            disabled={isMutatingOrganization}
+                            onClick={() =>
+                              reviewMutation.mutate({
+                                organizationId: organization.id,
+                                recruiterStatus: "pending_review",
+                              })
+                            }
+                            type="button"
+                            variant="outline"
+                          >
+                            Move back to review
+                          </Button>
+                        ) : null}
                       </div>
                     </section>
                   </CardContent>
