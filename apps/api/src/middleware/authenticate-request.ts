@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 
 import { getAppAccessStateByUserId } from "../db/app-users";
-import { getDatabasePool, isDatabaseConfigured } from "../db/client";
+import { getDatabase, isDatabaseConfigured } from "../db/client";
 import { getSupabaseAuthClient, isSupabaseConfigured } from "../lib/supabase";
 import { isAccountStatus, isAppRole } from "../types/auth";
 
@@ -83,7 +83,7 @@ export async function authenticateRequest(request: Request, response: Response, 
 
     if (isDatabaseConfigured() && (!platformRole || !accountStatus)) {
       try {
-        const accessState = await getAppAccessStateByUserId(getDatabasePool(), userId);
+        const accessState = await getAppAccessStateByUserId(getDatabase(), userId);
         platformRole = accessState.platformRole ?? platformRole;
         accountStatus = accessState.accountStatus ?? accountStatus;
       } catch (error) {

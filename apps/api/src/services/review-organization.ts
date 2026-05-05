@@ -1,6 +1,7 @@
-import type { PoolClient } from "pg";
+import { eq } from "drizzle-orm";
 
-import { withDatabaseTransaction } from "../db/client";
+import { type DatabaseTransaction, withDatabaseTransaction } from "../db/client";
+import { auditLogs, notifications, organizationMemberships, organizationReviewEvents, organizations } from "../db/schema";
 import type { RecruiterStatus } from "../types/auth";
 
 type ReviewOrganizationInput = {
@@ -8,12 +9,6 @@ type ReviewOrganizationInput = {
   reviewerUserId: string;
   recruiterStatus: RecruiterStatus;
   note?: string;
-};
-
-type OrganizationRow = {
-  id: number;
-  name: string;
-  recruiter_status: RecruiterStatus;
 };
 
 type ReviewNotificationCopy = {
@@ -67,19 +62,17 @@ function getNotificationCopy(status: RecruiterStatus, organizationName: string, 
   }
 }
 
-async function getOrganizationForReview(client: PoolClient, organizationId: number) {
-  const result = await client.query<OrganizationRow>(
-    `
-      select id, name, recruiter_status
-      from public.organizations
-      where id = $1
-      limit 1
-      for update
-    `,
-    [organizationId],
-  );
-
-  const organization = result.rows[0];
+async function getOrganizationForReview(tx: DatabaseTransaction, organizationId: number) {
+  const [organization] = await tx
+    .select({
+      id: organizations.id,
+      name: organizations.name,
+      recruiterStatus: organizations.recruiterStatus,
+    })
+    .from(organizations)
+    .where(eq(organizations.id, organizationId))
+    .limit(1)
+    .for("update");
 
   if (!organization) {
     throw new OrganizationReviewNotFoundError(`Organization ${organizationId} was not found.`);
@@ -89,55 +82,53 @@ async function getOrganizationForReview(client: PoolClient, organizationId: numb
 }
 
 async function insertNotifications(
-  client: PoolClient,
+  tx: DatabaseTransaction,
   organizationId: number,
   recruiterStatus: RecruiterStatus,
   organizationName: string,
   note?: string,
 ) {
   const copy = getNotificationCopy(recruiterStatus, organizationName, note);
+  const membershipRows = await tx
+    .select({
+      userId: organizationMemberships.userId,
+    })
+    .from(organizationMemberships)
+    .where(eq(organizationMemberships.organizationId, organizationId));
 
-  const result = await client.query(
-    `
-      insert into public.notifications (
-        user_id,
-        type,
-        title,
-        body,
-        resource_type,
-        resource_identifier
-      )
-      select
-        organization_memberships.user_id,
-        'recruiter_review_update',
-        $2,
-        $3,
-        'organization',
-        $4
-      from public.organization_memberships
-      where organization_memberships.organization_id = $1
-    `,
-    [organizationId, copy.title, copy.body, String(organizationId)],
+  if (membershipRows.length === 0) {
+    return 0;
+  }
+
+  await tx.insert(notifications).values(
+    membershipRows.map((membershipRow) => ({
+      userId: membershipRow.userId,
+      type: "recruiter_review_update" as const,
+      title: copy.title,
+      body: copy.body,
+      resourceType: "organization",
+      resourceIdentifier: String(organizationId),
+    })),
   );
 
-  return result.rowCount ?? 0;
+  return membershipRows.length;
 }
 
 export async function reviewOrganization(input: ReviewOrganizationInput): Promise<ReviewOrganizationResult> {
-  return withDatabaseTransaction(async (client) => {
-    const organization = await getOrganizationForReview(client, input.organizationId);
+  return withDatabaseTransaction(async (tx) => {
+    const organization = await getOrganizationForReview(tx, input.organizationId);
     const note = input.note?.trim() ? input.note.trim() : undefined;
 
-    if (organization.recruiter_status === input.recruiterStatus) {
+    if (organization.recruiterStatus === input.recruiterStatus) {
       return {
         organization: {
           id: organization.id,
           name: organization.name,
-          recruiterStatus: organization.recruiter_status,
+          recruiterStatus: organization.recruiterStatus,
         },
         review: {
           reviewerUserId: input.reviewerUserId,
-          fromStatus: organization.recruiter_status,
+          fromStatus: organization.recruiterStatus,
           toStatus: input.recruiterStatus,
           note: note ?? null,
           changed: false,
@@ -146,74 +137,44 @@ export async function reviewOrganization(input: ReviewOrganizationInput): Promis
       };
     }
 
-    const updatedOrganizationResult = await client.query<OrganizationRow>(
-      `
-        update public.organizations
-        set recruiter_status = $2
-        where id = $1
-        returning id, name, recruiter_status
-      `,
-      [input.organizationId, input.recruiterStatus],
-    );
-
-    const updatedOrganization = updatedOrganizationResult.rows[0];
+    const [updatedOrganization] = await tx
+      .update(organizations)
+      .set({
+        recruiterStatus: input.recruiterStatus,
+      })
+      .where(eq(organizations.id, input.organizationId))
+      .returning({
+        id: organizations.id,
+        name: organizations.name,
+        recruiterStatus: organizations.recruiterStatus,
+      });
 
     if (!updatedOrganization) {
       throw new OrganizationReviewNotFoundError(`Organization ${input.organizationId} was not found.`);
     }
 
-    await client.query(
-      `
-        insert into public.organization_review_events (
-          organization_id,
-          reviewer_user_id,
-          from_status,
-          to_status,
-          note
-        )
-        values ($1, $2, $3, $4, $5)
-      `,
-      [
-        input.organizationId,
-        input.reviewerUserId,
-        organization.recruiter_status,
-        input.recruiterStatus,
-        note ?? null,
-      ],
-    );
+    await tx.insert(organizationReviewEvents).values({
+      organizationId: input.organizationId,
+      reviewerUserId: input.reviewerUserId,
+      fromStatus: organization.recruiterStatus,
+      toStatus: input.recruiterStatus,
+      note: note ?? null,
+    });
 
-    await client.query(
-      `
-        insert into public.audit_logs (
-          actor_user_id,
-          action,
-          entity_type,
-          entity_identifier,
-          metadata
-        )
-        values (
-          $1,
-          'organization.recruiter_status_updated',
-          'organization',
-          $2,
-          jsonb_build_object(
-            'fromStatus', $3,
-            'toStatus', $4,
-            'note', $5
-          )
-        )
-      `,
-      [
-        input.reviewerUserId,
-        String(input.organizationId),
-        organization.recruiter_status,
-        input.recruiterStatus,
-        note ?? null,
-      ],
-    );
+    await tx.insert(auditLogs).values({
+      actorUserId: input.reviewerUserId,
+      action: "organization.recruiter_status_updated",
+      entityType: "organization",
+      entityIdentifier: String(input.organizationId),
+      metadata: {
+        fromStatus: organization.recruiterStatus,
+        toStatus: input.recruiterStatus,
+        note: note ?? null,
+      },
+    });
 
     const notificationsCreated = await insertNotifications(
-      client,
+      tx,
       input.organizationId,
       input.recruiterStatus,
       updatedOrganization.name,
@@ -224,11 +185,11 @@ export async function reviewOrganization(input: ReviewOrganizationInput): Promis
       organization: {
         id: updatedOrganization.id,
         name: updatedOrganization.name,
-        recruiterStatus: updatedOrganization.recruiter_status,
+        recruiterStatus: updatedOrganization.recruiterStatus,
       },
       review: {
         reviewerUserId: input.reviewerUserId,
-        fromStatus: organization.recruiter_status,
+        fromStatus: organization.recruiterStatus,
         toStatus: input.recruiterStatus,
         note: note ?? null,
         changed: true,

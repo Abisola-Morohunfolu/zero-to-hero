@@ -1,7 +1,7 @@
 import { Router } from "express";
 
 import { getAppUserStateByUserId } from "../db/app-users";
-import { DatabaseConfigurationError, getDatabasePool, isDatabaseConfigured } from "../db/client";
+import { DatabaseConfigurationError, getDatabase, isDatabaseConfigured } from "../db/client";
 import { authenticateRequest } from "../middleware/authenticate-request";
 import { requireRole } from "../middleware/require-role";
 import {
@@ -65,7 +65,7 @@ authRouter.get("/me", authenticateRequest, async (request, response) => {
 
   try {
     const userState = isDatabaseConfigured()
-      ? await getAppUserStateByUserId(getDatabasePool(), auth.userId)
+      ? await getAppUserStateByUserId(getDatabase(), auth.userId)
       : null;
 
     response.json({

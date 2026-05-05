@@ -1,28 +1,8 @@
+import { asc, eq } from "drizzle-orm";
+
 import type { DatabaseExecutor } from "./client";
+import { candidateProfiles, organizationMemberships, organizations, recruiterProfiles, userRoles } from "./schema";
 import type { AccountStatus, AppRole, OrganizationRole, RecruiterStatus } from "../types/auth";
-
-type UserRoleRow = {
-  role: AppRole;
-  account_status: AccountStatus;
-};
-
-type CandidateProfileRow = {
-  id: number;
-  onboarding_status: string;
-  visibility: string;
-  verification_status: string;
-};
-
-type RecruiterProfileRow = {
-  id: number;
-};
-
-type OrganizationMembershipRow = {
-  organization_id: number;
-  organization_name: string;
-  recruiter_status: RecruiterStatus;
-  organization_role: OrganizationRole;
-};
 
 export type AppAccessState = {
   platformRole: AppRole | null;
@@ -51,21 +31,18 @@ export async function getAppAccessStateByUserId(
   executor: DatabaseExecutor,
   userId: string,
 ): Promise<AppAccessState> {
-  const result = await executor.query<UserRoleRow>(
-    `
-      select role, account_status
-      from public.user_roles
-      where user_id = $1
-      limit 1
-    `,
-    [userId],
-  );
-
-  const row = result.rows[0];
+  const [row] = await executor
+    .select({
+      role: userRoles.role,
+      accountStatus: userRoles.accountStatus,
+    })
+    .from(userRoles)
+    .where(eq(userRoles.userId, userId))
+    .limit(1);
 
   return {
     platformRole: row?.role ?? null,
-    accountStatus: row?.account_status ?? null,
+    accountStatus: row?.accountStatus ?? null,
   };
 }
 
@@ -76,52 +53,47 @@ export async function getAppUserStateByUserId(
   const accessState = await getAppAccessStateByUserId(executor, userId);
 
   const [candidateProfileResult, recruiterProfileResult, organizationMembershipsResult] = await Promise.all([
-    executor.query<CandidateProfileRow>(
-      `
-        select id, onboarding_status, visibility, verification_status
-        from public.candidate_profiles
-        where user_id = $1
-        limit 1
-      `,
-      [userId],
-    ),
-    executor.query<RecruiterProfileRow>(
-      `
-        select id
-        from public.recruiter_profiles
-        where user_id = $1
-        limit 1
-      `,
-      [userId],
-    ),
-    executor.query<OrganizationMembershipRow>(
-      `
-        select
-          organizations.id as organization_id,
-          organizations.name as organization_name,
-          organizations.recruiter_status,
-          organization_memberships.role as organization_role
-        from public.organization_memberships
-        inner join public.organizations
-          on organizations.id = organization_memberships.organization_id
-        where organization_memberships.user_id = $1
-        order by organization_memberships.id asc
-      `,
-      [userId],
-    ),
+    executor
+      .select({
+        id: candidateProfiles.id,
+        onboardingStatus: candidateProfiles.onboardingStatus,
+        visibility: candidateProfiles.visibility,
+        verificationStatus: candidateProfiles.verificationStatus,
+      })
+      .from(candidateProfiles)
+      .where(eq(candidateProfiles.userId, userId))
+      .limit(1),
+    executor
+      .select({
+        id: recruiterProfiles.id,
+      })
+      .from(recruiterProfiles)
+      .where(eq(recruiterProfiles.userId, userId))
+      .limit(1),
+    executor
+      .select({
+        id: organizations.id,
+        name: organizations.name,
+        recruiterStatus: organizations.recruiterStatus,
+        membershipRole: organizationMemberships.role,
+      })
+      .from(organizationMemberships)
+      .innerJoin(organizations, eq(organizations.id, organizationMemberships.organizationId))
+      .where(eq(organizationMemberships.userId, userId))
+      .orderBy(asc(organizationMemberships.id)),
   ]);
 
-  const candidateProfileRow = candidateProfileResult.rows[0];
-  const recruiterProfileRow = recruiterProfileResult.rows[0];
+  const candidateProfileRow = candidateProfileResult[0];
+  const recruiterProfileRow = recruiterProfileResult[0];
 
   return {
     ...accessState,
     candidateProfile: candidateProfileRow
       ? {
           id: candidateProfileRow.id,
-          onboardingStatus: candidateProfileRow.onboarding_status,
+          onboardingStatus: candidateProfileRow.onboardingStatus,
           visibility: candidateProfileRow.visibility,
-          verificationStatus: candidateProfileRow.verification_status,
+          verificationStatus: candidateProfileRow.verificationStatus,
         }
       : null,
     recruiterProfile: recruiterProfileRow
@@ -129,11 +101,11 @@ export async function getAppUserStateByUserId(
           id: recruiterProfileRow.id,
         }
       : null,
-    organizations: organizationMembershipsResult.rows.map((row) => ({
-      id: row.organization_id,
-      name: row.organization_name,
-      recruiterStatus: row.recruiter_status,
-      membershipRole: row.organization_role,
+    organizations: organizationMembershipsResult.map((row) => ({
+      id: row.id,
+      name: row.name,
+      recruiterStatus: row.recruiterStatus,
+      membershipRole: row.membershipRole,
     })),
   };
 }

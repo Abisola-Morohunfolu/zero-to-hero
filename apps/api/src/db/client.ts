@@ -1,12 +1,15 @@
-import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from "pg";
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 
 import { env } from "../config/env";
+import * as schema from "./schema";
 
-export type DatabaseExecutor = {
-  query: <T extends QueryResultRow = QueryResultRow>(text: string, params?: unknown[]) => Promise<QueryResult<T>>;
-};
+export type Database = NodePgDatabase<typeof schema>;
+export type DatabaseTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+export type DatabaseExecutor = Database | DatabaseTransaction;
 
 let pool: Pool | null = null;
+let db: Database | null = null;
 
 export class DatabaseConfigurationError extends Error {
   constructor(message = "Database connection is not configured.") {
@@ -37,18 +40,11 @@ export function getDatabasePool() {
   return pool;
 }
 
-export async function withDatabaseTransaction<T>(run: (client: PoolClient) => Promise<T>) {
-  const client = await getDatabasePool().connect();
+export function getDatabase() {
+  db ??= drizzle(getDatabasePool(), { schema });
+  return db;
+}
 
-  try {
-    await client.query("begin");
-    const result = await run(client);
-    await client.query("commit");
-    return result;
-  } catch (error) {
-    await client.query("rollback");
-    throw error;
-  } finally {
-    client.release();
-  }
+export async function withDatabaseTransaction<T>(run: (tx: DatabaseTransaction) => Promise<T>) {
+  return getDatabase().transaction(run);
 }

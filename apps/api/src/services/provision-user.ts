@@ -1,7 +1,14 @@
-import type { PoolClient } from "pg";
+import { asc, eq } from "drizzle-orm";
 
 import { getAppUserStateByUserId, type AppUserState } from "../db/app-users";
-import { withDatabaseTransaction } from "../db/client";
+import { type DatabaseTransaction, withDatabaseTransaction } from "../db/client";
+import {
+  candidateProfiles,
+  organizationMemberships,
+  organizations,
+  recruiterProfiles,
+  userRoles,
+} from "../db/schema";
 import type { AppRole } from "../types/auth";
 
 type ProvisionableRole = Extract<AppRole, "candidate" | "recruiter">;
@@ -83,37 +90,28 @@ function resolveOrganizationName(input: ProvisionUserInput) {
   );
 }
 
-async function ensureUserRole(client: PoolClient, userId: string, intendedRole: ProvisionableRole) {
-  const existingRoleResult = await client.query<{
-    role: AppRole;
-    account_status: "active" | "suspended";
-  }>(
-    `
-      select role, account_status
-      from public.user_roles
-      where user_id = $1
-      limit 1
-    `,
-    [userId],
-  );
-
-  const existingRole = existingRoleResult.rows[0];
+async function ensureUserRole(tx: DatabaseTransaction, userId: string, intendedRole: ProvisionableRole) {
+  const [existingRole] = await tx
+    .select({
+      role: userRoles.role,
+      accountStatus: userRoles.accountStatus,
+    })
+    .from(userRoles)
+    .where(eq(userRoles.userId, userId))
+    .limit(1);
 
   if (!existingRole) {
-    await client.query(
-      `
-        insert into public.user_roles (user_id, role)
-        values ($1, $2)
-      `,
-      [userId, intendedRole],
-    );
+    await tx.insert(userRoles).values({
+      userId,
+      role: intendedRole,
+    });
 
     return {
       roleCreated: true,
     };
   }
 
-  if (existingRole.account_status === "suspended") {
+  if (existingRole.accountStatus === "suspended") {
     throw new ProvisioningForbiddenError("This account is suspended and cannot be provisioned.");
   }
 
@@ -128,121 +126,93 @@ async function ensureUserRole(client: PoolClient, userId: string, intendedRole: 
   };
 }
 
-async function ensureCandidateProfile(client: PoolClient, input: ProvisionUserInput) {
-  const existingProfileResult = await client.query<{ id: number }>(
-    `
-      select id
-      from public.candidate_profiles
-      where user_id = $1
-      limit 1
-    `,
-    [input.userId],
-  );
+async function ensureCandidateProfile(tx: DatabaseTransaction, input: ProvisionUserInput) {
+  const [existingProfile] = await tx
+    .select({
+      id: candidateProfiles.id,
+    })
+    .from(candidateProfiles)
+    .where(eq(candidateProfiles.userId, input.userId))
+    .limit(1);
 
-  if (existingProfileResult.rows[0]) {
+  if (existingProfile) {
     return {
       candidateProfileCreated: false,
     };
   }
 
-  await client.query(
-    `
-      insert into public.candidate_profiles (
-        user_id,
-        first_name,
-        last_name
-      )
-      values ($1, $2, $3)
-    `,
-    [input.userId, resolveFirstName(input) ?? null, resolveLastName(input) ?? null],
-  );
+  await tx.insert(candidateProfiles).values({
+    userId: input.userId,
+    firstName: resolveFirstName(input) ?? null,
+    lastName: resolveLastName(input) ?? null,
+  });
 
   return {
     candidateProfileCreated: true,
   };
 }
 
-async function ensureRecruiterProfile(client: PoolClient, input: ProvisionUserInput) {
-  const existingProfileResult = await client.query<{ id: number }>(
-    `
-      select id
-      from public.recruiter_profiles
-      where user_id = $1
-      limit 1
-    `,
-    [input.userId],
-  );
+async function ensureRecruiterProfile(tx: DatabaseTransaction, input: ProvisionUserInput) {
+  const [existingProfile] = await tx
+    .select({
+      id: recruiterProfiles.id,
+    })
+    .from(recruiterProfiles)
+    .where(eq(recruiterProfiles.userId, input.userId))
+    .limit(1);
 
-  if (existingProfileResult.rows[0]) {
+  if (existingProfile) {
     return {
       recruiterProfileCreated: false,
     };
   }
 
-  await client.query(
-    `
-      insert into public.recruiter_profiles (
-        user_id,
-        first_name,
-        last_name
-      )
-      values ($1, $2, $3)
-    `,
-    [input.userId, resolveFirstName(input) ?? null, resolveLastName(input) ?? null],
-  );
+  await tx.insert(recruiterProfiles).values({
+    userId: input.userId,
+    firstName: resolveFirstName(input) ?? null,
+    lastName: resolveLastName(input) ?? null,
+  });
 
   return {
     recruiterProfileCreated: true,
   };
 }
 
-async function ensureRecruiterOrganization(client: PoolClient, input: ProvisionUserInput) {
-  const existingMembershipResult = await client.query<{ organization_id: number }>(
-    `
-      select organization_id
-      from public.organization_memberships
-      where user_id = $1
-      order by id asc
-      limit 1
-    `,
-    [input.userId],
-  );
+async function ensureRecruiterOrganization(tx: DatabaseTransaction, input: ProvisionUserInput) {
+  const [existingMembership] = await tx
+    .select({
+      organizationId: organizationMemberships.organizationId,
+    })
+    .from(organizationMemberships)
+    .where(eq(organizationMemberships.userId, input.userId))
+    .orderBy(asc(organizationMemberships.id))
+    .limit(1);
 
-  if (existingMembershipResult.rows[0]) {
+  if (existingMembership) {
     return {
       organizationCreated: false,
     };
   }
 
-  const organizationResult = await client.query<{ id: number }>(
-    `
-      insert into public.organizations (
-        name,
-        created_by_user_id
-      )
-      values ($1, $2)
-      returning id
-    `,
-    [resolveOrganizationName(input), input.userId],
-  );
-
-  const organization = organizationResult.rows[0];
+  const [organization] = await tx
+    .insert(organizations)
+    .values({
+      name: resolveOrganizationName(input),
+      createdByUserId: input.userId,
+    })
+    .returning({
+      id: organizations.id,
+    });
 
   if (!organization) {
     throw new Error("Failed to create recruiter organization.");
   }
 
-  await client.query(
-    `
-      insert into public.organization_memberships (
-        organization_id,
-        user_id,
-        role
-      )
-      values ($1, $2, 'owner')
-    `,
-    [organization.id, input.userId],
-  );
+  await tx.insert(organizationMemberships).values({
+    organizationId: organization.id,
+    userId: input.userId,
+    role: "owner",
+  });
 
   return {
     organizationCreated: true,
