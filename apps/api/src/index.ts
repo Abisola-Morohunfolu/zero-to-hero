@@ -4,6 +4,7 @@ import cors from "cors";
 import express from "express";
 
 import { env } from "./config/env";
+import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 
 const app = express();
@@ -85,7 +86,12 @@ app.get("/", (_request, response) => {
   response.json({
     service: "zero-to-hero-api",
     status: "ok",
-    endpoints: ["/health", "/api/bootstrap", "/api/auth/me"],
+    endpoints: [
+      "/health",
+      "/api/bootstrap",
+      "/api/auth/me",
+      "/api/admin/organizations/:organizationId/recruiter-status",
+    ],
   });
 });
 
@@ -103,6 +109,7 @@ app.get("/api/bootstrap", (_request, response) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/admin", adminRouter);
 
 app.listen(port, () => {
   console.log(`zero-to-hero-api listening on http://localhost:${port}`);

@@ -26,3 +26,7 @@ export function isAppRole(value: unknown): value is AppRole {
 export function isAccountStatus(value: unknown): value is AccountStatus {
   return typeof value === "string" && ACCOUNT_STATUSES.includes(value as AccountStatus);
 }
+
+export function isRecruiterStatus(value: unknown): value is RecruiterStatus {
+  return typeof value === "string" && RECRUITER_STATUSES.includes(value as RecruiterStatus);
+}
