@@ -6,6 +6,7 @@ import express from "express";
 import { env } from "./config/env";
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
+import { candidateRouter } from "./routes/candidate";
 import { recruiterRouter } from "./routes/recruiter";
 
 const app = express();
@@ -91,6 +92,7 @@ app.get("/", (_request, response) => {
       "/health",
       "/api/bootstrap",
       "/api/auth/me",
+      "/api/candidate/profile",
       "/api/admin/organizations/recruiter-review-queue",
       "/api/admin/organizations/:organizationId/recruiter-status",
       "/api/recruiter/organizations/:organizationId/request-review",
@@ -112,6 +114,7 @@ app.get("/api/bootstrap", (_request, response) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/candidate", candidateRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/recruiter", recruiterRouter);
 

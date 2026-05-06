@@ -11,9 +11,28 @@ export type AppUserResponse = {
   };
   candidateProfile: {
     id: number;
-    onboardingStatus: string;
-    visibility: string;
-    verificationStatus: string;
+    firstName: string | null;
+    lastName: string | null;
+    headline: string | null;
+    bio: string | null;
+    currentCity: string | null;
+    targetRole: string | null;
+    workAuthorizationStatus:
+      | "uk_citizen_or_settled"
+      | "student_visa"
+      | "graduate_visa"
+      | "skilled_worker_visa"
+      | "dependent_visa"
+      | "requires_sponsorship"
+      | "other"
+      | null;
+    careerStage: "student" | "graduate" | "recent_migrant" | "early_career_professional" | "other" | null;
+    onboardingStatus: "not_started" | "in_progress" | "completed";
+    visibility: "private" | "recruiters_only";
+    profileCompletionPercent: number;
+    readinessScore: number;
+    isOpenToOpportunities: boolean;
+    verificationStatus: "not_started" | "pending_review" | "approved" | "rejected";
   } | null;
   recruiterProfile: {
     id: number;

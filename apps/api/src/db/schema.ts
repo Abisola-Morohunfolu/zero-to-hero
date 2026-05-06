@@ -1,10 +1,14 @@
-import { bigint, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { ACCOUNT_STATUSES, APP_ROLES, ORGANIZATION_ROLES, RECRUITER_STATUSES } from "../types/auth";
+import {
+  CAREER_STAGES,
+  PROFILE_ONBOARDING_STATUSES,
+  PROFILE_VISIBILITIES,
+  VERIFICATION_STATUSES,
+  WORK_AUTHORIZATION_STATUSES,
+} from "../types/candidate";
 
-const PROFILE_ONBOARDING_STATUSES = ["not_started", "in_progress", "completed"] as const;
-const PROFILE_VISIBILITIES = ["private", "recruiters_only"] as const;
-const VERIFICATION_STATUSES = ["not_started", "pending_review", "approved", "rejected"] as const;
 const NOTIFICATION_TYPES = [
   "system",
   "profile_reminder",
@@ -31,6 +35,11 @@ export const profileOnboardingStatusEnum = publicSchema.enum(
   PROFILE_ONBOARDING_STATUSES,
 );
 export const profileVisibilityEnum = publicSchema.enum("profile_visibility", PROFILE_VISIBILITIES);
+export const workAuthorizationStatusEnum = publicSchema.enum(
+  "work_authorization_status",
+  WORK_AUTHORIZATION_STATUSES,
+);
+export const careerStageEnum = publicSchema.enum("career_stage", CAREER_STAGES);
 export const verificationStatusEnum = publicSchema.enum("verification_status", VERIFICATION_STATUSES);
 export const notificationTypeEnum = publicSchema.enum("notification_type", NOTIFICATION_TYPES);
 export const notificationStatusEnum = publicSchema.enum("notification_status", NOTIFICATION_STATUSES);
@@ -72,8 +81,17 @@ export const candidateProfiles = publicSchema.table("candidate_profiles", {
     .references(() => authUsers.id, { onDelete: "cascade" }),
   firstName: text("first_name"),
   lastName: text("last_name"),
+  headline: text("headline"),
+  bio: text("bio"),
+  currentCity: text("current_city"),
+  targetRole: text("target_role"),
+  workAuthorizationStatus: workAuthorizationStatusEnum("work_authorization_status"),
+  careerStage: careerStageEnum("career_stage"),
   onboardingStatus: profileOnboardingStatusEnum("onboarding_status").notNull().default("not_started"),
   visibility: profileVisibilityEnum("visibility").notNull().default("private"),
+  profileCompletionPercent: integer("profile_completion_percent").notNull().default(0),
+  readinessScore: integer("readiness_score").notNull().default(0),
+  isOpenToOpportunities: boolean("is_open_to_opportunities").notNull().default(true),
   verificationStatus: verificationStatusEnum("verification_status").notNull().default("not_started"),
 });
 

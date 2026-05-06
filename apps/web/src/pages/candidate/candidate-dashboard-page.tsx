@@ -1,0 +1,246 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  Eye,
+  MapPin,
+  Radar,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+
+import { getCandidateProfile, type CandidateProfile } from "@/api/candidate";
+import { useAuth } from "@/auth/auth-context";
+import { Button } from "@/components/ui/button";
+import { AUTH_APP_ROUTES, getRouteFromAppUser } from "@/lib/auth-routing";
+
+import {
+  formatCareerStage,
+  formatVerificationStatus,
+  formatVisibility,
+  formatWorkAuthorizationStatus,
+  getMissingProfileSignals,
+} from "./shared";
+import { CandidateWorkspaceShell, EmptyState, InsightRow, ProgressRail } from "./ui";
+
+export function CandidateDashboardPage() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState<CandidateProfile | null>(null);
+  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const destination = auth.appUser ? getRouteFromAppUser(auth.appUser) : null;
+
+    if (destination === AUTH_APP_ROUTES.candidateOnboarding) {
+      void navigate({ to: destination });
+    }
+  }, [auth.appUser, navigate]);
+
+  useEffect(() => {
+    const accessToken = auth.accessToken;
+
+    if (!accessToken) {
+      setIsLoadingProfile(false);
+      setErrorMessage("No candidate session is available.");
+      return;
+    }
+
+    let isActive = true;
+
+    async function loadProfile(activeAccessToken: string) {
+      setIsLoadingProfile(true);
+      setErrorMessage(null);
+
+      try {
+        const response = await getCandidateProfile(activeAccessToken);
+
+        if (!isActive) {
+          return;
+        }
+
+        setProfile(response.candidateProfile);
+      } catch (error) {
+        if (!isActive) {
+          return;
+        }
+
+        setErrorMessage(error instanceof Error ? error.message : "The candidate dashboard could not be loaded.");
+      } finally {
+        if (isActive) {
+          setIsLoadingProfile(false);
+        }
+      }
+    }
+
+    void loadProfile(accessToken);
+
+    return () => {
+      isActive = false;
+    };
+  }, [auth.accessToken]);
+
+  const missingSignals = profile ? getMissingProfileSignals(profile) : [];
+  const nextActions =
+    profile === null
+      ? []
+      : [
+          ...missingSignals.map((item) => `Add ${item.toLowerCase()} to complete the recruiter-facing summary.`),
+          ...(profile.visibility === "private" ? ["Switch visibility to recruiters only when you want the profile to be discoverable."] : []),
+          ...(!profile.isOpenToOpportunities ? ["Mark yourself open to opportunities so recruiters know outreach is welcome."] : []),
+          ...(profile.verificationStatus !== "approved"
+            ? [`Verification is ${formatVerificationStatus(profile.verificationStatus)}. Keep it visible as a trust signal for the demo.`]
+            : []),
+        ];
+
+  return (
+    <CandidateWorkspaceShell
+      badge="Candidate dashboard"
+      description="This is the demo handoff state: a tighter summary of readiness, visibility, and the profile story a recruiter would scan first."
+      rail={<ProgressRail profile={profile} />}
+      title="Your candidate dashboard is now live."
+      utilityAction={
+        <Button asChild className="rounded-[4px] bg-[#d6ab54] px-5 text-[#11161b] hover:bg-[#c19846]">
+          <Link to={AUTH_APP_ROUTES.candidateOnboarding}>Edit profile</Link>
+        </Button>
+      }
+    >
+      {isLoadingProfile ? (
+        <EmptyState description="We are loading the latest candidate summary and readiness signals." title="Loading dashboard" />
+      ) : errorMessage ? (
+        <EmptyState description={errorMessage} title="Dashboard unavailable" />
+      ) : !profile ? (
+        <EmptyState
+          description="The candidate profile could not be resolved from the current session."
+          title="Profile not found"
+        />
+      ) : (
+        <div className="grid gap-0 xl:grid-cols-[1.05fr_0.95fr]">
+          <div className="border-b border-[#dacfbf] p-8 sm:p-10 xl:border-b-0 xl:border-r">
+            <div className="space-y-8">
+              <div className="space-y-3">
+                <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#8c7341]">Candidate summary</p>
+                <div className="space-y-3">
+                  <h2 className="font-display text-[2.4rem] leading-[1.05] tracking-[-0.04em] text-[#1b1814] sm:text-[3rem]">
+                    {profile.headline ?? "Your headline is still the next thing to sharpen."}
+                  </h2>
+                  <p className="max-w-2xl text-sm leading-7 text-[#675f54]">
+                    {profile.bio ??
+                      "Add a concise professional summary so recruiters understand your context, strengths, and direction at a glance."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="border border-[#dacfbf] bg-white p-5">
+                  <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8c7341]">Completion</p>
+                  <p className="mt-3 font-display text-5xl tracking-[-0.05em] text-[#11161b]">
+                    {profile.profileCompletionPercent}%
+                  </p>
+                  <p className="mt-2 text-sm leading-6 text-[#675f54]">
+                    The baseline profile fields needed for routing and recruiter readability.
+                  </p>
+                </div>
+
+                <div className="border border-[#dacfbf] bg-[#efe4d2] p-5">
+                  <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8c7341]">Readiness</p>
+                  <p className="mt-3 font-display text-5xl tracking-[-0.05em] text-[#11161b]">{profile.readinessScore}%</p>
+                  <p className="mt-2 text-sm leading-6 text-[#675f54]">
+                    A quick confidence signal for how complete the current demo profile looks.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-4 border border-[#dacfbf] bg-white p-5">
+                  <InsightRow
+                    detail={profile.targetRole ?? "Add the role you are actively targeting."}
+                    icon={<BriefcaseBusiness className="size-4" />}
+                    title="Target role"
+                  />
+                  <InsightRow
+                    detail={profile.currentCity ?? "Add the city you are currently based in."}
+                    icon={<MapPin className="size-4" />}
+                    title="Current city"
+                  />
+                  <InsightRow
+                    detail={formatWorkAuthorizationStatus(profile.workAuthorizationStatus)}
+                    icon={<ShieldCheck className="size-4" />}
+                    title="Work authorization"
+                  />
+                </div>
+
+                <div className="space-y-4 border border-[#dacfbf] bg-white p-5">
+                  <InsightRow
+                    detail={formatCareerStage(profile.careerStage)}
+                    icon={<Sparkles className="size-4" />}
+                    title="Career stage"
+                  />
+                  <InsightRow
+                    detail={formatVisibility(profile.visibility)}
+                    icon={<Eye className="size-4" />}
+                    title="Visibility"
+                    tone={profile.visibility === "recruiters_only" ? "accent" : "default"}
+                  />
+                  <InsightRow
+                    detail={profile.isOpenToOpportunities ? "Recruiter outreach welcome" : "Currently paused"}
+                    icon={<Radar className="size-4" />}
+                    title="Opportunity status"
+                    tone={profile.isOpenToOpportunities ? "accent" : "default"}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside className="bg-[#efe4d2] p-8 sm:p-10">
+            <div className="space-y-8">
+              <div className="space-y-2">
+                <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#8c7341]">Next actions</p>
+                <p className="text-sm leading-7 text-[#675f54]">
+                  The dashboard keeps the remaining demo gaps obvious instead of hiding them behind completed routing.
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                {nextActions.length === 0 ? (
+                  <div className="border border-[#dacfbf] bg-[#f7f1e7] px-4 py-4 text-sm leading-7 text-[#211d18]">
+                    Your candidate profile is demo-ready. The next useful expansion would be skills, experience, and a CV upload.
+                  </div>
+                ) : (
+                  nextActions.map((action) => (
+                    <div
+                      key={action}
+                      className="flex gap-3 border-t border-[#dacfbf] py-4 first:border-t-0 transition-transform duration-200 hover:translate-x-1"
+                    >
+                      <ArrowRight className="mt-1 size-4 shrink-0 text-[#b27c17]" />
+                      <p className="text-sm leading-7 text-[#211d18]">{action}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="space-y-4 border-t border-[#dacfbf] pt-6">
+                <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#8c7341]">Trust signals</p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-4 border border-[#dacfbf] bg-[#f7f1e7] px-4 py-3 text-sm">
+                    <span>Verification</span>
+                    <span className="font-semibold capitalize text-[#8c7341]">
+                      {formatVerificationStatus(profile.verificationStatus)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 border border-[#dacfbf] bg-[#f7f1e7] px-4 py-3 text-sm">
+                    <span>Default route</span>
+                    <span className="font-semibold text-[#11161b]">Dashboard unlocked</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+    </CandidateWorkspaceShell>
+  );
+}

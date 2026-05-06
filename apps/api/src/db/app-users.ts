@@ -10,6 +10,13 @@ import {
   userRoles,
 } from "./schema";
 import type { AccountStatus, AppRole, OrganizationRole, RecruiterStatus } from "../types/auth";
+import type {
+  CareerStage,
+  ProfileOnboardingStatus,
+  ProfileVisibility,
+  VerificationStatus,
+  WorkAuthorizationStatus,
+} from "../types/candidate";
 
 export type AppAccessState = {
   platformRole: AppRole | null;
@@ -19,9 +26,20 @@ export type AppAccessState = {
 export type AppUserState = AppAccessState & {
   candidateProfile: {
     id: number;
-    onboardingStatus: string;
-    visibility: string;
-    verificationStatus: string;
+    firstName: string | null;
+    lastName: string | null;
+    headline: string | null;
+    bio: string | null;
+    currentCity: string | null;
+    targetRole: string | null;
+    workAuthorizationStatus: WorkAuthorizationStatus | null;
+    careerStage: CareerStage | null;
+    onboardingStatus: ProfileOnboardingStatus;
+    visibility: ProfileVisibility;
+    profileCompletionPercent: number;
+    readinessScore: number;
+    isOpenToOpportunities: boolean;
+    verificationStatus: VerificationStatus;
   } | null;
   recruiterProfile: {
     id: number;
@@ -70,8 +88,19 @@ export async function getAppUserStateByUserId(
     executor
       .select({
         id: candidateProfiles.id,
+        firstName: candidateProfiles.firstName,
+        lastName: candidateProfiles.lastName,
+        headline: candidateProfiles.headline,
+        bio: candidateProfiles.bio,
+        currentCity: candidateProfiles.currentCity,
+        targetRole: candidateProfiles.targetRole,
+        workAuthorizationStatus: candidateProfiles.workAuthorizationStatus,
+        careerStage: candidateProfiles.careerStage,
         onboardingStatus: candidateProfiles.onboardingStatus,
         visibility: candidateProfiles.visibility,
+        profileCompletionPercent: candidateProfiles.profileCompletionPercent,
+        readinessScore: candidateProfiles.readinessScore,
+        isOpenToOpportunities: candidateProfiles.isOpenToOpportunities,
         verificationStatus: candidateProfiles.verificationStatus,
       })
       .from(candidateProfiles)
@@ -146,8 +175,19 @@ export async function getAppUserStateByUserId(
     candidateProfile: candidateProfileRow
       ? {
           id: candidateProfileRow.id,
+          firstName: candidateProfileRow.firstName,
+          lastName: candidateProfileRow.lastName,
+          headline: candidateProfileRow.headline,
+          bio: candidateProfileRow.bio,
+          currentCity: candidateProfileRow.currentCity,
+          targetRole: candidateProfileRow.targetRole,
+          workAuthorizationStatus: candidateProfileRow.workAuthorizationStatus,
+          careerStage: candidateProfileRow.careerStage,
           onboardingStatus: candidateProfileRow.onboardingStatus,
           visibility: candidateProfileRow.visibility,
+          profileCompletionPercent: candidateProfileRow.profileCompletionPercent,
+          readinessScore: candidateProfileRow.readinessScore,
+          isOpenToOpportunities: candidateProfileRow.isOpenToOpportunities,
           verificationStatus: candidateProfileRow.verificationStatus,
         }
       : null,

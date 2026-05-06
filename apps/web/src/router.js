@@ -2,7 +2,8 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { RequireAuth } from "@/auth/require-auth";
 import { AdminRecruiterReviewPage } from "@/pages/admin-review-page";
-import { CandidateDashboardPage, CandidateOnboardingPage, RecruiterDashboardPage, RecruiterPendingReviewPage, RecruiterReviewUpdatePage, RecruiterSetupPage, } from "@/pages/app-state-page";
+import { CandidateDashboardPage, CandidateOnboardingPage } from "@/pages/candidate-pages";
+import { RecruiterDashboardPage, RecruiterPendingReviewPage, RecruiterReviewUpdatePage, RecruiterSetupPage, } from "@/pages/app-state-page";
 import { AuthPage } from "@/pages/auth-page";
 import { ResourcesPage } from "@/pages/resources-page";
 const rootRoute = createRootRoute({
