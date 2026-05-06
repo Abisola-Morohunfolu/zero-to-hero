@@ -10,6 +10,7 @@ import {
   type ProvisionUserResult,
   provisionUser,
 } from "../services/provision-user";
+import type { AppRole, AuthenticatedRequestContext } from "../types/auth";
 
 export const authRouter = Router();
 
@@ -19,6 +20,8 @@ type ProvisionRequestBody = {
   lastName?: string;
   organizationName?: string;
 };
+
+type ProvisionableRole = Extract<AppRole, "candidate" | "recruiter">;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -52,6 +55,33 @@ function parseProvisionRequestBody(body: unknown): ProvisionRequestBody | null {
   };
 }
 
+function isProvisionableRole(value: unknown): value is ProvisionableRole {
+  return value === "candidate" || value === "recruiter";
+}
+
+function getProvisionableRoleFromMetadata(userMetadata: Record<string, unknown>) {
+  return isProvisionableRole(userMetadata.intended_role) ? userMetadata.intended_role : null;
+}
+
+function buildMeResponse(
+  auth: AuthenticatedRequestContext,
+  userState: Awaited<ReturnType<typeof getAppUserStateByUserId>> | null,
+) {
+  return {
+    user: {
+      id: auth.userId,
+      email: auth.email,
+      platformRole: userState?.platformRole ?? auth.platformRole,
+      accountStatus: userState?.accountStatus ?? auth.accountStatus,
+      appMetadata: auth.appMetadata,
+      userMetadata: auth.userMetadata,
+    },
+    candidateProfile: userState?.candidateProfile ?? null,
+    recruiterProfile: userState?.recruiterProfile ?? null,
+    organizations: userState?.organizations ?? [],
+  };
+}
+
 authRouter.get("/me", authenticateRequest, async (request, response) => {
   const auth = request.auth;
 
@@ -64,23 +94,22 @@ authRouter.get("/me", authenticateRequest, async (request, response) => {
   }
 
   try {
-    const userState = isDatabaseConfigured()
-      ? await getAppUserStateByUserId(getDatabase(), auth.userId)
-      : null;
+    const userState = isDatabaseConfigured() ? await getAppUserStateByUserId(getDatabase(), auth.userId) : null;
+    const intendedRole = getProvisionableRoleFromMetadata(auth.userMetadata);
 
-    response.json({
-      user: {
-        id: auth.userId,
+    if (isDatabaseConfigured() && !userState?.platformRole && intendedRole) {
+      const provisioningResult = await provisionUser({
+        userId: auth.userId,
         email: auth.email,
-        platformRole: userState?.platformRole ?? auth.platformRole,
-        accountStatus: userState?.accountStatus ?? auth.accountStatus,
-        appMetadata: auth.appMetadata,
+        intendedRole,
         userMetadata: auth.userMetadata,
-      },
-      candidateProfile: userState?.candidateProfile ?? null,
-      recruiterProfile: userState?.recruiterProfile ?? null,
-      organizations: userState?.organizations ?? [],
-    });
+      });
+
+      response.json(buildMeResponse(auth, provisioningResult.user));
+      return;
+    }
+
+    response.json(buildMeResponse(auth, userState));
   } catch (error) {
     if (error instanceof DatabaseConfigurationError) {
       response.status(503).json({

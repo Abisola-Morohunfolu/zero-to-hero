@@ -1,0 +1,10 @@
+# Local Supabase CLI configuration for Zero to Hero.
+# This is intentionally minimal: it gives the repo a valid Supabase project
+# layout and keeps auth redirect settings aligned with the current web app.
+
+project_id = "zero-to-hero-mvp"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000", "http://localhost:3000/auth"]

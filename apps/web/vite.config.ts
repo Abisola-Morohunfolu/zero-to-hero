@@ -10,6 +10,9 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
+    // Keep Vite dev/HMR pointed at the TypeScript source files when JS mirrors
+    // also exist in src for distribution or tooling compatibility.
+    extensions: [".tsx", ".ts", ".jsx", ".js", ".mjs", ".json"],
   },
   server: {
     port: 3000,

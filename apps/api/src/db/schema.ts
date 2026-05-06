@@ -1,4 +1,4 @@
-import { bigint, boolean, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, integer, jsonb, pgEnum, pgSchema, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { ACCOUNT_STATUSES, APP_ROLES, ORGANIZATION_ROLES, RECRUITER_STATUSES } from "../types/auth";
 import {
@@ -20,32 +20,25 @@ const NOTIFICATION_STATUSES = ["unread", "read"] as const;
 const AUDIT_ACTOR_TYPES = ["user", "system"] as const;
 
 const authSchema = pgSchema("auth");
-const publicSchema = pgSchema("public");
 
 export const authUsers = authSchema.table("users", {
   id: uuid("id").primaryKey(),
 });
 
-export const appRoleEnum = publicSchema.enum("app_role", APP_ROLES);
-export const accountStatusEnum = publicSchema.enum("account_status", ACCOUNT_STATUSES);
-export const recruiterStatusEnum = publicSchema.enum("recruiter_status", RECRUITER_STATUSES);
-export const organizationRoleEnum = publicSchema.enum("organization_role", ORGANIZATION_ROLES);
-export const profileOnboardingStatusEnum = publicSchema.enum(
-  "profile_onboarding_status",
-  PROFILE_ONBOARDING_STATUSES,
-);
-export const profileVisibilityEnum = publicSchema.enum("profile_visibility", PROFILE_VISIBILITIES);
-export const workAuthorizationStatusEnum = publicSchema.enum(
-  "work_authorization_status",
-  WORK_AUTHORIZATION_STATUSES,
-);
-export const careerStageEnum = publicSchema.enum("career_stage", CAREER_STAGES);
-export const verificationStatusEnum = publicSchema.enum("verification_status", VERIFICATION_STATUSES);
-export const notificationTypeEnum = publicSchema.enum("notification_type", NOTIFICATION_TYPES);
-export const notificationStatusEnum = publicSchema.enum("notification_status", NOTIFICATION_STATUSES);
-export const auditActorTypeEnum = publicSchema.enum("audit_actor_type", AUDIT_ACTOR_TYPES);
+export const appRoleEnum = pgEnum("app_role", APP_ROLES);
+export const accountStatusEnum = pgEnum("account_status", ACCOUNT_STATUSES);
+export const recruiterStatusEnum = pgEnum("recruiter_status", RECRUITER_STATUSES);
+export const organizationRoleEnum = pgEnum("organization_role", ORGANIZATION_ROLES);
+export const profileOnboardingStatusEnum = pgEnum("profile_onboarding_status", PROFILE_ONBOARDING_STATUSES);
+export const profileVisibilityEnum = pgEnum("profile_visibility", PROFILE_VISIBILITIES);
+export const workAuthorizationStatusEnum = pgEnum("work_authorization_status", WORK_AUTHORIZATION_STATUSES);
+export const careerStageEnum = pgEnum("career_stage", CAREER_STAGES);
+export const verificationStatusEnum = pgEnum("verification_status", VERIFICATION_STATUSES);
+export const notificationTypeEnum = pgEnum("notification_type", NOTIFICATION_TYPES);
+export const notificationStatusEnum = pgEnum("notification_status", NOTIFICATION_STATUSES);
+export const auditActorTypeEnum = pgEnum("audit_actor_type", AUDIT_ACTOR_TYPES);
 
-export const userRoles = publicSchema.table("user_roles", {
+export const userRoles = pgTable("user_roles", {
   id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
   userId: uuid("user_id")
     .notNull()
@@ -54,7 +47,7 @@ export const userRoles = publicSchema.table("user_roles", {
   accountStatus: accountStatusEnum("account_status").notNull().default("active"),
 });
 
-export const organizations = publicSchema.table("organizations", {
+export const organizations = pgTable("organizations", {
   id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
   name: text("name").notNull(),
   recruiterStatus: recruiterStatusEnum("recruiter_status").notNull().default("pending_review"),
@@ -62,7 +55,7 @@ export const organizations = publicSchema.table("organizations", {
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
-export const organizationMemberships = publicSchema.table("organization_memberships", {
+export const organizationMemberships = pgTable("organization_memberships", {
   id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
   organizationId: bigint("organization_id", { mode: "number" })
     .notNull()
@@ -74,7 +67,7 @@ export const organizationMemberships = publicSchema.table("organization_membersh
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
-export const candidateProfiles = publicSchema.table("candidate_profiles", {
+export const candidateProfiles = pgTable("candidate_profiles", {
   id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
   userId: uuid("user_id")
     .notNull()
@@ -95,7 +88,7 @@ export const candidateProfiles = publicSchema.table("candidate_profiles", {
   verificationStatus: verificationStatusEnum("verification_status").notNull().default("not_started"),
 });
 
-export const recruiterProfiles = publicSchema.table("recruiter_profiles", {
+export const recruiterProfiles = pgTable("recruiter_profiles", {
   id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
   userId: uuid("user_id")
     .notNull()
@@ -105,7 +98,7 @@ export const recruiterProfiles = publicSchema.table("recruiter_profiles", {
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
-export const notifications = publicSchema.table("notifications", {
+export const notifications = pgTable("notifications", {
   id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
   userId: uuid("user_id")
     .notNull()
@@ -118,7 +111,7 @@ export const notifications = publicSchema.table("notifications", {
   resourceIdentifier: text("resource_identifier"),
 });
 
-export const organizationReviewEvents = publicSchema.table("organization_review_events", {
+export const organizationReviewEvents = pgTable("organization_review_events", {
   id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
   organizationId: bigint("organization_id", { mode: "number" })
     .notNull()
@@ -130,7 +123,7 @@ export const organizationReviewEvents = publicSchema.table("organization_review_
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
-export const auditLogs = publicSchema.table("audit_logs", {
+export const auditLogs = pgTable("audit_logs", {
   id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
   actorType: auditActorTypeEnum("actor_type").notNull().default("user"),
   actorUserId: uuid("actor_user_id").references(() => authUsers.id, { onDelete: "set null" }),

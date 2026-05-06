@@ -23,6 +23,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function isMissingRelationError(error: unknown) {
+  if (!isRecord(error)) {
+    return false;
+  }
+
+  const directCode = error.code;
+  const cause = isRecord(error.cause) ? error.cause : null;
+  const causeCode = cause?.code;
+
+  return directCode === "42P01" || causeCode === "42P01";
+}
+
 function getPlatformRole(claims: Record<string, unknown>) {
   const appMetadata = isRecord(claims.app_metadata) ? claims.app_metadata : {};
   const roleCandidate = appMetadata.platform_role ?? appMetadata.role;
@@ -87,6 +99,14 @@ export async function authenticateRequest(request: Request, response: Response, 
         platformRole = accessState.platformRole ?? platformRole;
         accountStatus = accessState.accountStatus ?? accountStatus;
       } catch (error) {
+        if (isMissingRelationError(error)) {
+          response.status(503).json({
+            error: "database_schema_not_applied",
+            message: "The API database schema is missing. Apply the Supabase migrations before using authenticated endpoints.",
+          });
+          return;
+        }
+
         console.error("database auth context resolution failed", error);
         response.status(500).json({
           error: "auth_context_resolution_failed",
