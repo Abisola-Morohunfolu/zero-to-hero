@@ -15,3 +15,27 @@ export async function updateCandidateProfile(accessToken, body) {
     });
     return response.data;
 }
+export async function requestCandidateAssetUploadUrl(accessToken, body) {
+    const response = await apiClient.post("/api/candidate/assets/upload-url", body, {
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+        },
+    });
+    return response.data;
+}
+export async function registerCandidateAsset(accessToken, body) {
+    const response = await apiClient.post("/api/candidate/assets", body, {
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+        },
+    });
+    return response.data;
+}
+export async function skipCandidateAssetsOnboardingStep(accessToken) {
+    const response = await apiClient.post("/api/candidate/onboarding/assets/skip", {}, {
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+        },
+    });
+    return response.data;
+}

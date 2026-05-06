@@ -16,6 +16,10 @@ These migrations define the first full backend foundation for the MVP.
   - Notifications, recruiter review events, candidate verification events, and audit logs
 - `202604300006_auth_hook.sql`
   - Supabase custom access token hook that injects app role and account status into JWT claims
+- `202605060007_auth_user_provisioning.sql`
+  - Auth/user provisioning support for routing signed-in users into candidate or recruiter setup
+- `202605060008_candidate_assets.sql`
+  - Private candidate asset metadata, optional onboarding-step state, and the `candidate-assets` storage bucket
 
 ## Key technical decisions
 
@@ -61,9 +65,9 @@ Long-form content like bios, job descriptions, requirements, and notes remain te
 
 ### 6. Files are represented as metadata only
 
-`candidate_documents` stores bucket/path metadata instead of file binaries.
+`candidate_documents` and `candidate_profile_assets` store bucket/path metadata instead of file binaries.
 
-This assumes CVs and verification files will live in Supabase Storage or another object store, which is the right fit for a web product.
+This assumes CVs, intro videos, and verification files will live in Supabase Storage or another object store, which is the right fit for a web product.
 
 ### 7. Approval and verification workflows are explicit
 

@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 
-import { getMe, type AppUserResponse } from "@/api/auth";
+import { appUserQueryOptions, useAppUserQuery } from "@/api/auth/hooks";
+import type { AppUserResponse } from "@/api/auth";
 import { getSupabaseClient } from "@/lib/supabase";
 
 type AuthStatus = "loading" | "anonymous" | "authenticated";
@@ -19,10 +21,8 @@ type AuthContextValue = {
 };
 
 type AuthState = {
-  status: AuthStatus;
+  isBootstrapping: boolean;
   session: Session | null;
-  appUser: AppUserResponse | null;
-  errorMessage: string | null;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -32,64 +32,13 @@ function getErrorMessage(error: unknown) {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({
-    status: "loading",
+    isBootstrapping: true,
     session: null,
-    appUser: null,
-    errorMessage: null,
   });
-  const syncRequestRef = useRef(0);
-
-  const syncSession = useCallback(async (session: Session | null) => {
-    const requestId = ++syncRequestRef.current;
-
-    if (!session) {
-      setState({
-        status: "anonymous",
-        session: null,
-        appUser: null,
-        errorMessage: null,
-      });
-      return null;
-    }
-
-    setState((previousState) => ({
-      ...previousState,
-      status: "loading",
-      session,
-      errorMessage: null,
-    }));
-
-    try {
-      const appUser = await getMe(session.access_token);
-
-      if (syncRequestRef.current !== requestId) {
-        return appUser;
-      }
-
-      setState({
-        status: "authenticated",
-        session,
-        appUser,
-        errorMessage: null,
-      });
-
-      return appUser;
-    } catch (error) {
-      if (syncRequestRef.current !== requestId) {
-        return null;
-      }
-
-      setState({
-        status: "authenticated",
-        session,
-        appUser: null,
-        errorMessage: getErrorMessage(error),
-      });
-
-      return null;
-    }
-  }, []);
+  const accessToken = state.session?.access_token ?? null;
+  const appUserQuery = useAppUserQuery(accessToken);
 
   useEffect(() => {
     let isActive = true;
@@ -107,17 +56,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw error;
         }
 
-        await syncSession(data.session);
+        setState({
+          isBootstrapping: false,
+          session: data.session,
+        });
       } catch (error) {
         if (!isActive) {
           return;
         }
 
         setState({
-          status: "anonymous",
+          isBootstrapping: false,
           session: null,
-          appUser: null,
-          errorMessage: getErrorMessage(error),
         });
       }
     }
@@ -125,62 +75,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void bootstrapSession();
 
     const { data } = getSupabaseClient().auth.onAuthStateChange((_event, session) => {
-      void syncSession(session);
+      setState({
+        isBootstrapping: false,
+        session,
+      });
     });
 
     return () => {
       isActive = false;
       data.subscription.unsubscribe();
     };
-  }, [syncSession]);
+  }, []);
+
+  const status: AuthStatus = state.isBootstrapping
+    ? "loading"
+    : state.session
+      ? appUserQuery.isLoading
+        ? "loading"
+        : "authenticated"
+      : "anonymous";
 
   const refreshAppUser = useCallback(async () => {
     if (!state.session) {
       setState({
-        status: "anonymous",
+        isBootstrapping: false,
         session: null,
-        appUser: null,
-        errorMessage: null,
       });
       return null;
     }
 
-    return syncSession(state.session);
-  }, [state.session, syncSession]);
+    return queryClient.fetchQuery(appUserQueryOptions(state.session.access_token));
+  }, [queryClient, state.session]);
 
   const setAppUser = useCallback((appUser: AppUserResponse | null) => {
-    syncRequestRef.current += 1;
-    setState((previousState) => ({
-      ...previousState,
-      status: previousState.session ? "authenticated" : previousState.status,
-      appUser,
-      errorMessage: null,
-    }));
-  }, []);
+    if (!accessToken) {
+      return;
+    }
+
+    queryClient.setQueryData(appUserQueryOptions(accessToken).queryKey, appUser ?? undefined);
+  }, [accessToken, queryClient]);
 
   const signOut = useCallback(async () => {
-    syncRequestRef.current += 1;
     await getSupabaseClient().auth.signOut();
-    setState({
-      status: "anonymous",
-      session: null,
-      appUser: null,
-      errorMessage: null,
+    await queryClient.cancelQueries({
+      queryKey: ["auth", "app-user"],
     });
-  }, []);
+    queryClient.removeQueries({
+      queryKey: ["auth", "app-user"],
+    });
+    setState({
+      isBootstrapping: false,
+      session: null,
+    });
+  }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      status: state.status,
+      status,
       session: state.session,
-      accessToken: state.session?.access_token ?? null,
-      appUser: state.appUser,
-      errorMessage: state.errorMessage,
+      accessToken,
+      appUser: appUserQuery.data ?? null,
+      errorMessage: appUserQuery.error ? getErrorMessage(appUserQuery.error) : null,
       refreshAppUser,
       setAppUser,
       signOut,
     }),
-    [refreshAppUser, setAppUser, signOut, state],
+    [accessToken, appUserQuery.data, appUserQuery.error, refreshAppUser, setAppUser, signOut, state.session, status],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

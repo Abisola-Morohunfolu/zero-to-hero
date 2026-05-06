@@ -4,13 +4,16 @@ import {
   ArrowRight,
   BriefcaseBusiness,
   Eye,
+  FileText,
   MapPin,
   Radar,
   ShieldCheck,
   Sparkles,
+  Video,
 } from "lucide-react";
 
-import { getCandidateProfile, type CandidateProfile } from "@/api/candidate";
+import type { CandidateAssetType, CandidateProfileAsset } from "@/api/candidate";
+import { useCandidateProfileQuery } from "@/api/candidate/hooks";
 import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { AUTH_APP_ROUTES, getRouteFromAppUser } from "@/lib/auth-routing";
@@ -27,9 +30,11 @@ import { CandidateWorkspaceShell, EmptyState, InsightRow, ProgressRail } from ".
 export function CandidateDashboardPage() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<CandidateProfile | null>(null);
-  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const profileQuery = useCandidateProfileQuery(auth.accessToken);
+  const profile = profileQuery.data?.candidateProfile ?? null;
+  const candidateAssets = profileQuery.data?.candidateAssets ?? [];
+  const activeCv = getActiveAsset(candidateAssets, "cv");
+  const activeIntroVideo = getActiveAsset(candidateAssets, "intro_video");
 
   useEffect(() => {
     const destination = auth.appUser ? getRouteFromAppUser(auth.appUser) : null;
@@ -39,55 +44,14 @@ export function CandidateDashboardPage() {
     }
   }, [auth.appUser, navigate]);
 
-  useEffect(() => {
-    const accessToken = auth.accessToken;
-
-    if (!accessToken) {
-      setIsLoadingProfile(false);
-      setErrorMessage("No candidate session is available.");
-      return;
-    }
-
-    let isActive = true;
-
-    async function loadProfile(activeAccessToken: string) {
-      setIsLoadingProfile(true);
-      setErrorMessage(null);
-
-      try {
-        const response = await getCandidateProfile(activeAccessToken);
-
-        if (!isActive) {
-          return;
-        }
-
-        setProfile(response.candidateProfile);
-      } catch (error) {
-        if (!isActive) {
-          return;
-        }
-
-        setErrorMessage(error instanceof Error ? error.message : "The candidate dashboard could not be loaded.");
-      } finally {
-        if (isActive) {
-          setIsLoadingProfile(false);
-        }
-      }
-    }
-
-    void loadProfile(accessToken);
-
-    return () => {
-      isActive = false;
-    };
-  }, [auth.accessToken]);
-
   const missingSignals = profile ? getMissingProfileSignals(profile) : [];
   const nextActions =
     profile === null
       ? []
       : [
           ...missingSignals.map((item) => `Add ${item.toLowerCase()} to complete the recruiter-facing summary.`),
+          ...(activeCv ? [] : ["Upload a CV when you want recruiters to review the full work history behind the profile."]),
+          ...(activeIntroVideo ? [] : ["Add an optional intro video to give recruiters context beyond the written summary."]),
           ...(profile.visibility === "private" ? ["Switch visibility to recruiters only when you want the profile to be discoverable."] : []),
           ...(!profile.isOpenToOpportunities ? ["Mark yourself open to opportunities so recruiters know outreach is welcome."] : []),
           ...(profile.verificationStatus !== "approved"
@@ -107,10 +71,13 @@ export function CandidateDashboardPage() {
         </Button>
       }
     >
-      {isLoadingProfile ? (
+      {profileQuery.isLoading ? (
         <EmptyState description="We are loading the latest candidate summary and readiness signals." title="Loading dashboard" />
-      ) : errorMessage ? (
-        <EmptyState description={errorMessage} title="Dashboard unavailable" />
+      ) : profileQuery.isError ? (
+        <EmptyState
+          description={profileQuery.error instanceof Error ? profileQuery.error.message : "The candidate dashboard could not be loaded."}
+          title="Dashboard unavailable"
+        />
       ) : !profile ? (
         <EmptyState
           description="The candidate profile could not be resolved from the current session."
@@ -192,6 +159,11 @@ export function CandidateDashboardPage() {
                   />
                 </div>
               </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <AssetStatusPanel asset={activeCv} assetType="cv" />
+                <AssetStatusPanel asset={activeIntroVideo} assetType="intro_video" />
+              </div>
             </div>
           </div>
 
@@ -207,7 +179,7 @@ export function CandidateDashboardPage() {
               <div className="space-y-1">
                 {nextActions.length === 0 ? (
                   <div className="border border-[#dacfbf] bg-[#f7f1e7] px-4 py-4 text-sm leading-7 text-[#211d18]">
-                    Your candidate profile is demo-ready. The next useful expansion would be skills, experience, and a CV upload.
+                    Your candidate profile and optional assets are demo-ready. The next useful expansion would be skills and experience.
                   </div>
                 ) : (
                   nextActions.map((action) => (
@@ -235,6 +207,14 @@ export function CandidateDashboardPage() {
                     <span>Default route</span>
                     <span className="font-semibold text-[#11161b]">Dashboard unlocked</span>
                   </div>
+                  <div className="flex items-center justify-between gap-4 border border-[#dacfbf] bg-[#f7f1e7] px-4 py-3 text-sm">
+                    <span>CV</span>
+                    <span className="font-semibold text-[#11161b]">{activeCv ? "Uploaded" : "Optional"}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 border border-[#dacfbf] bg-[#f7f1e7] px-4 py-3 text-sm">
+                    <span>Intro video</span>
+                    <span className="font-semibold text-[#11161b]">{activeIntroVideo ? "Uploaded" : "Optional"}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -243,4 +223,49 @@ export function CandidateDashboardPage() {
       )}
     </CandidateWorkspaceShell>
   );
+}
+
+function AssetStatusPanel({
+  asset,
+  assetType,
+}: {
+  asset: CandidateProfileAsset | null;
+  assetType: CandidateAssetType;
+}) {
+  const isCv = assetType === "cv";
+
+  return (
+    <div className="border border-[#dacfbf] bg-white p-5">
+      <div className="flex items-start gap-3">
+        <div className="mt-1 text-[#b27c17]">{isCv ? <FileText className="size-4" /> : <Video className="size-4" />}</div>
+        <div className="min-w-0 space-y-2">
+          <p className="text-sm font-semibold text-[#211d18]">{isCv ? "CV" : "Intro video"}</p>
+          {asset ? (
+            <>
+              <p className="break-words text-sm leading-6 text-[#675f54]">{asset.originalFileName}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8c7341]">
+                {formatFileSize(asset.sizeBytes)}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm leading-6 text-[#675f54]">
+              {isCv ? "Not uploaded yet. Candidates can add it from onboarding." : "Optional and skippable."}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function getActiveAsset(assets: CandidateProfileAsset[], assetType: CandidateAssetType) {
+  return assets.find((asset) => asset.assetType === assetType && asset.isActive) ?? null;
+}
+
+function formatFileSize(sizeBytes: number) {
+  if (sizeBytes >= 1024 * 1024) {
+    return `${(sizeBytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  return `${Math.max(1, Math.round(sizeBytes / 1024))} KB`;
 }

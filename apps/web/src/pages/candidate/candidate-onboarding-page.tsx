@@ -1,12 +1,19 @@
-import { useEffect, useState } from "react";
+import { type ChangeEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useForm, useWatch } from "react-hook-form";
+import { CheckCircle2, FileText, Upload, Video } from "lucide-react";
 
-import { getCandidateProfile, updateCandidateProfile, type CandidateProfile } from "@/api/candidate";
+import type { CandidateAssetType, CandidateProfileAsset } from "@/api/candidate";
+import {
+  useCandidateProfileQuery,
+  useSkipCandidateAssetsStepMutation,
+  useUpdateCandidateProfileMutation,
+  useUploadCandidateAssetMutation,
+} from "@/api/candidate/hooks";
 import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AUTH_APP_ROUTES, getRouteFromAppUser } from "@/lib/auth-routing";
+import { AUTH_APP_ROUTES } from "@/lib/auth-routing";
 import { cn } from "@/lib/utils";
 
 import {
@@ -29,14 +36,26 @@ import {
   TextAreaField,
 } from "./ui";
 
+type OnboardingStep = "profile" | "assets";
+
 export function CandidateOnboardingPage() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const [profile, setProfile] = useState<CandidateProfile | null>(null);
-  const [isLoadingProfile, setIsLoadingProfile] = useState(true);
-  const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(null);
+  const [activeStep, setActiveStep] = useState<OnboardingStep>("profile");
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [submitErrorMessage, setSubmitErrorMessage] = useState<string | null>(null);
+  const [assetMessage, setAssetMessage] = useState<string | null>(null);
+  const [assetErrorMessage, setAssetErrorMessage] = useState<string | null>(null);
+  const [uploadingAssetType, setUploadingAssetType] = useState<CandidateAssetType | null>(null);
+  const profileQuery = useCandidateProfileQuery(auth.accessToken);
+  const updateProfileMutation = useUpdateCandidateProfileMutation(auth.accessToken);
+  const uploadAssetMutation = useUploadCandidateAssetMutation(auth.accessToken);
+  const skipAssetsMutation = useSkipCandidateAssetsStepMutation(auth.accessToken);
+  const profile = profileQuery.data?.candidateProfile ?? null;
+  const candidateAssets = profileQuery.data?.candidateAssets ?? [];
+  const activeCv = getActiveAsset(candidateAssets, "cv");
+  const activeIntroVideo = getActiveAsset(candidateAssets, "intro_video");
+  const profileAssetsStep = profileQuery.data?.candidateOnboardingSteps.profileAssets.status ?? "not_started";
   const {
     control,
     register,
@@ -72,52 +91,17 @@ export function CandidateOnboardingPage() {
   });
 
   useEffect(() => {
-    const accessToken = auth.accessToken;
-
-    if (!accessToken) {
-      setIsLoadingProfile(false);
-      setLoadErrorMessage("No candidate session is available.");
+    if (!profile) {
       return;
     }
 
-    let isActive = true;
-
-    async function loadProfile(activeAccessToken: string) {
-      setIsLoadingProfile(true);
-      setLoadErrorMessage(null);
-
-      try {
-        const response = await getCandidateProfile(activeAccessToken);
-
-        if (!isActive) {
-          return;
-        }
-
-        setProfile(response.candidateProfile);
-        reset(buildFormValues(response.candidateProfile));
-      } catch (error) {
-        if (!isActive) {
-          return;
-        }
-
-        setLoadErrorMessage(error instanceof Error ? error.message : "The candidate profile could not be loaded.");
-      } finally {
-        if (isActive) {
-          setIsLoadingProfile(false);
-        }
-      }
-    }
-
-    void loadProfile(accessToken);
-
-    return () => {
-      isActive = false;
-    };
-  }, [auth.accessToken, reset]);
+    reset(buildFormValues(profile));
+  }, [profile, reset]);
 
   const missingSignalCount = profile ? getMissingProfileSignals(profile).length : 8;
   const previewProfile = buildPreviewProfile(profile, formValues, completionPreview.percent);
   const previewMissingSignals = getMissingProfileSignals(previewProfile);
+  const isProfileStepComplete = profile?.onboardingStatus === "completed" || completionPreview.percent === 100;
 
   const onSubmit = handleSubmit(async (values) => {
     if (!auth.accessToken) {
@@ -129,7 +113,7 @@ export function CandidateOnboardingPage() {
     setSaveMessage(null);
 
     try {
-      const response = await updateCandidateProfile(auth.accessToken, {
+      const response = await updateProfileMutation.mutateAsync({
         firstName: values.firstName,
         lastName: values.lastName,
         headline: values.headline,
@@ -142,24 +126,54 @@ export function CandidateOnboardingPage() {
         isOpenToOpportunities: values.isOpenToOpportunities,
       });
 
-      setProfile(response.candidateProfile);
       reset(buildFormValues(response.candidateProfile));
       setSaveMessage(
         response.candidateProfile.onboardingStatus === "completed"
-          ? "Your profile is complete. Routing you to the dashboard."
+          ? "Profile basics saved. You can add a CV or intro video now, or skip this step."
           : "Profile progress saved.",
       );
 
-      const refreshedAppUser = await auth.refreshAppUser();
-      const destination = refreshedAppUser ? getRouteFromAppUser(refreshedAppUser) : null;
-
-      if (destination === AUTH_APP_ROUTES.candidateDashboard) {
-        await navigate({ to: destination });
+      if (response.candidateProfile.onboardingStatus === "completed") {
+        setActiveStep("assets");
       }
     } catch (error) {
       setSubmitErrorMessage(error instanceof Error ? error.message : "The candidate profile could not be saved.");
     }
   });
+
+  async function handleAssetFileChange(assetType: CandidateAssetType, event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0] ?? null;
+    event.currentTarget.value = "";
+
+    if (!file) {
+      return;
+    }
+
+    setAssetErrorMessage(null);
+    setAssetMessage(null);
+    setUploadingAssetType(assetType);
+
+    try {
+      await uploadAssetMutation.mutateAsync({ assetType, file });
+      setAssetMessage(`${assetType === "cv" ? "CV" : "Intro video"} uploaded.`);
+    } catch (error) {
+      setAssetErrorMessage(error instanceof Error ? error.message : "The candidate asset could not be uploaded.");
+    } finally {
+      setUploadingAssetType(null);
+    }
+  }
+
+  async function handleContinueFromAssets() {
+    setAssetErrorMessage(null);
+    setAssetMessage(null);
+
+    try {
+      await skipAssetsMutation.mutateAsync();
+      await navigate({ to: AUTH_APP_ROUTES.candidateDashboard });
+    } catch (error) {
+      setAssetErrorMessage(error instanceof Error ? error.message : "The optional upload step could not be saved.");
+    }
+  }
 
   return (
     <CandidateWorkspaceShell
@@ -175,13 +189,16 @@ export function CandidateOnboardingPage() {
         ) : null
       }
     >
-      {isLoadingProfile ? (
+      {profileQuery.isLoading ? (
         <EmptyState
           description="We are loading the candidate profile and calculating the current completion signals."
           title="Preparing your workspace"
         />
-      ) : loadErrorMessage ? (
-        <EmptyState description={loadErrorMessage} title="Candidate profile unavailable" />
+      ) : profileQuery.isError ? (
+        <EmptyState
+          description={profileQuery.error instanceof Error ? profileQuery.error.message : "The candidate profile could not be loaded."}
+          title="Candidate profile unavailable"
+        />
       ) : (
         <div className="grid gap-0 xl:grid-cols-[minmax(0,1fr)_320px]">
           <div className="border-b border-[#dacfbf] p-8 sm:p-10 xl:border-b-0 xl:border-r">
@@ -206,7 +223,46 @@ export function CandidateOnboardingPage() {
                 </p>
               ) : null}
 
-              <form className="space-y-8" onSubmit={onSubmit}>
+              <div className="grid gap-3 md:grid-cols-2">
+                <button
+                  className={cn(
+                    "border px-4 py-4 text-left transition-colors",
+                    activeStep === "profile"
+                      ? "border-[#b27c17] bg-[#f7e7ba] text-[#1b1814]"
+                      : "border-[#dacfbf] bg-white text-[#675f54] hover:border-[#b27c17]/60",
+                  )}
+                  onClick={() => setActiveStep("profile")}
+                  type="button"
+                >
+                  <span className="block text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8c7341]">
+                    Step 1
+                  </span>
+                  <span className="mt-2 block text-base font-semibold">Profile basics</span>
+                  <span className="mt-1 block text-sm leading-6">Required for dashboard routing.</span>
+                </button>
+                <button
+                  className={cn(
+                    "border px-4 py-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                    activeStep === "assets"
+                      ? "border-[#b27c17] bg-[#f7e7ba] text-[#1b1814]"
+                      : "border-[#dacfbf] bg-white text-[#675f54] hover:border-[#b27c17]/60",
+                  )}
+                  disabled={!isProfileStepComplete}
+                  onClick={() => setActiveStep("assets")}
+                  type="button"
+                >
+                  <span className="block text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8c7341]">
+                    Step 2
+                  </span>
+                  <span className="mt-2 block text-base font-semibold">CV and intro video</span>
+                  <span className="mt-1 block text-sm leading-6">
+                    Optional, currently {profileAssetsStep.replace(/_/g, " ")}.
+                  </span>
+                </button>
+              </div>
+
+              {activeStep === "profile" ? (
+                <form className="space-y-8" onSubmit={onSubmit}>
                 <section className="space-y-5">
                   <div className="grid gap-5 md:grid-cols-2">
                     <FieldShell label="First name">
@@ -297,19 +353,36 @@ export function CandidateOnboardingPage() {
                 <div className="flex flex-wrap items-center gap-4 border-t border-[#dacfbf] pt-6">
                   <Button
                     className="rounded-[4px] bg-[#11161b] px-6 text-white hover:bg-[#1b252d]"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || updateProfileMutation.isPending}
                     size="lg"
                     type="submit"
                   >
-                    {isSubmitting ? "Saving..." : completionPreview.percent === 100 ? "Complete profile" : "Save progress"}
+                    {isSubmitting || updateProfileMutation.isPending
+                      ? "Saving..."
+                      : completionPreview.percent === 100
+                        ? "Complete profile"
+                        : "Save progress"}
                   </Button>
                   <p className="text-sm leading-6 text-[#675f54]">
                     {completionPreview.percent === 100
-                      ? "All core fields are filled. Saving will send you to the dashboard."
+                      ? "All core fields are filled. Saving will open the optional upload step."
                       : `${8 - completionPreview.completedFields} core signal${8 - completionPreview.completedFields === 1 ? "" : "s"} still missing.`}
                   </p>
                 </div>
-              </form>
+                </form>
+              ) : (
+                <AssetUploadStep
+                  activeCv={activeCv}
+                  activeIntroVideo={activeIntroVideo}
+                  assetErrorMessage={assetErrorMessage}
+                  assetMessage={assetMessage}
+                  isContinuing={skipAssetsMutation.isPending}
+                  onAssetFileChange={handleAssetFileChange}
+                  onBackToProfile={() => setActiveStep("profile")}
+                  onContinue={handleContinueFromAssets}
+                  uploadingAssetType={uploadingAssetType}
+                />
+              )}
             </div>
           </div>
 
@@ -357,4 +430,175 @@ export function CandidateOnboardingPage() {
       )}
     </CandidateWorkspaceShell>
   );
+}
+
+function AssetUploadStep({
+  activeCv,
+  activeIntroVideo,
+  assetErrorMessage,
+  assetMessage,
+  isContinuing,
+  onAssetFileChange,
+  onBackToProfile,
+  onContinue,
+  uploadingAssetType,
+}: {
+  activeCv: CandidateProfileAsset | null;
+  activeIntroVideo: CandidateProfileAsset | null;
+  assetErrorMessage: string | null;
+  assetMessage: string | null;
+  isContinuing: boolean;
+  onAssetFileChange: (assetType: CandidateAssetType, event: ChangeEvent<HTMLInputElement>) => void;
+  onBackToProfile: () => void;
+  onContinue: () => void;
+  uploadingAssetType: CandidateAssetType | null;
+}) {
+  const hasAnyAsset = Boolean(activeCv || activeIntroVideo);
+
+  return (
+    <section className="space-y-8">
+      <div className="space-y-3">
+        <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#8c7341]">
+          Optional candidate assets
+        </p>
+        <p className="max-w-2xl text-sm leading-7 text-[#675f54]">
+          Save the files as private storage objects and keep only metadata in the application database. Candidates can
+          skip this step and return later from the dashboard.
+        </p>
+      </div>
+
+      {assetMessage ? (
+        <p className="border border-[#d6c18a] bg-[#f7e7ba] px-4 py-3 text-sm text-[#5d4310]">{assetMessage}</p>
+      ) : null}
+
+      {assetErrorMessage ? (
+        <p className="border border-[#d6a39b] bg-[#f7ddd8] px-4 py-3 text-sm text-[#7e2d20]">
+          {assetErrorMessage}
+        </p>
+      ) : null}
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <AssetUploadPanel
+          asset={activeCv}
+          assetType="cv"
+          isUploading={uploadingAssetType === "cv"}
+          onAssetFileChange={onAssetFileChange}
+        />
+        <AssetUploadPanel
+          asset={activeIntroVideo}
+          assetType="intro_video"
+          isUploading={uploadingAssetType === "intro_video"}
+          onAssetFileChange={onAssetFileChange}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 border-t border-[#dacfbf] pt-6">
+        <Button
+          className="rounded-[4px] bg-[#11161b] px-6 text-white hover:bg-[#1b252d]"
+          disabled={isContinuing}
+          onClick={onContinue}
+          size="lg"
+          type="button"
+        >
+          {isContinuing ? "Saving..." : hasAnyAsset ? "Continue to dashboard" : "Skip for now"}
+        </Button>
+        <Button
+          className="rounded-[4px] border-[#c8bda9] px-5 text-[#211d18] hover:bg-[#efe4d2]"
+          onClick={onBackToProfile}
+          type="button"
+          variant="outline"
+        >
+          Edit profile basics
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function AssetUploadPanel({
+  asset,
+  assetType,
+  isUploading,
+  onAssetFileChange,
+}: {
+  asset: CandidateProfileAsset | null;
+  assetType: CandidateAssetType;
+  isUploading: boolean;
+  onAssetFileChange: (assetType: CandidateAssetType, event: ChangeEvent<HTMLInputElement>) => void;
+}) {
+  const isCv = assetType === "cv";
+  const inputId = `candidate-${assetType}-upload`;
+  const accept = isCv
+    ? ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    : "video/mp4,video/quicktime,video/webm";
+
+  return (
+    <div className="border border-[#dacfbf] bg-white p-5">
+      <div className="flex items-start gap-3">
+        <div className="flex size-10 shrink-0 items-center justify-center bg-[#f7e7ba] text-[#8c7341]">
+          {isCv ? <FileText className="size-5" /> : <Video className="size-5" />}
+        </div>
+        <div className="min-w-0 space-y-1">
+          <p className="text-base font-semibold text-[#211d18]">{isCv ? "CV" : "Intro video"}</p>
+          <p className="text-sm leading-6 text-[#675f54]">
+            {isCv ? "PDF, DOC, or DOCX up to 10MB." : "MP4, MOV, or WebM up to 250MB."}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 min-h-[104px] border-t border-[#dacfbf] pt-4">
+        {asset ? (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#1f4d36]">
+              <CheckCircle2 className="size-4" />
+              <span>Uploaded</span>
+            </div>
+            <p className="break-words text-sm leading-6 text-[#211d18]">{asset.originalFileName}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8c7341]">
+              {formatFileSize(asset.sizeBytes)}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm leading-7 text-[#675f54]">
+            {isCv
+              ? "Add the document recruiters will review after the first profile scan."
+              : "Add a short personal intro when you want more context beyond the written profile."}
+          </p>
+        )}
+      </div>
+
+      <div className="mt-5">
+        <input
+          accept={accept}
+          className="sr-only"
+          disabled={isUploading}
+          id={inputId}
+          onChange={(event) => onAssetFileChange(assetType, event)}
+          type="file"
+        />
+        <label
+          className={cn(
+            "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-[#11161b] px-5 text-sm font-medium text-white transition-colors hover:bg-[#1b252d]",
+            isUploading && "pointer-events-none opacity-60",
+          )}
+          htmlFor={inputId}
+        >
+          <Upload className="size-4" />
+          {isUploading ? "Uploading..." : asset ? `Replace ${isCv ? "CV" : "video"}` : `Upload ${isCv ? "CV" : "video"}`}
+        </label>
+      </div>
+    </div>
+  );
+}
+
+function getActiveAsset(assets: CandidateProfileAsset[], assetType: CandidateAssetType) {
+  return assets.find((asset) => asset.assetType === assetType && asset.isActive) ?? null;
+}
+
+function formatFileSize(sizeBytes: number) {
+  if (sizeBytes >= 1024 * 1024) {
+    return `${(sizeBytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  return `${Math.max(1, Math.round(sizeBytes / 1024))} KB`;
 }

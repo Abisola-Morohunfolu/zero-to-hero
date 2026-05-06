@@ -3,6 +3,10 @@ import { bigint, boolean, integer, jsonb, pgEnum, pgSchema, pgTable, text, times
 import { ACCOUNT_STATUSES, APP_ROLES, ORGANIZATION_ROLES, RECRUITER_STATUSES } from "../types/auth";
 import {
   CAREER_STAGES,
+  CANDIDATE_ASSET_STATUSES,
+  CANDIDATE_ASSET_TYPES,
+  CANDIDATE_ONBOARDING_STEP_KEYS,
+  CANDIDATE_ONBOARDING_STEP_STATUSES,
   PROFILE_ONBOARDING_STATUSES,
   PROFILE_VISIBILITIES,
   VERIFICATION_STATUSES,
@@ -34,6 +38,13 @@ export const profileVisibilityEnum = pgEnum("profile_visibility", PROFILE_VISIBI
 export const workAuthorizationStatusEnum = pgEnum("work_authorization_status", WORK_AUTHORIZATION_STATUSES);
 export const careerStageEnum = pgEnum("career_stage", CAREER_STAGES);
 export const verificationStatusEnum = pgEnum("verification_status", VERIFICATION_STATUSES);
+export const candidateProfileAssetTypeEnum = pgEnum("candidate_profile_asset_type", CANDIDATE_ASSET_TYPES);
+export const candidateAssetStatusEnum = pgEnum("candidate_asset_status", CANDIDATE_ASSET_STATUSES);
+export const candidateOnboardingStepKeyEnum = pgEnum("candidate_onboarding_step_key", CANDIDATE_ONBOARDING_STEP_KEYS);
+export const candidateOnboardingStepStatusEnum = pgEnum(
+  "candidate_onboarding_step_status",
+  CANDIDATE_ONBOARDING_STEP_STATUSES,
+);
 export const notificationTypeEnum = pgEnum("notification_type", NOTIFICATION_TYPES);
 export const notificationStatusEnum = pgEnum("notification_status", NOTIFICATION_STATUSES);
 export const auditActorTypeEnum = pgEnum("audit_actor_type", AUDIT_ACTOR_TYPES);
@@ -86,6 +97,37 @@ export const candidateProfiles = pgTable("candidate_profiles", {
   readinessScore: integer("readiness_score").notNull().default(0),
   isOpenToOpportunities: boolean("is_open_to_opportunities").notNull().default(true),
   verificationStatus: verificationStatusEnum("verification_status").notNull().default("not_started"),
+});
+
+export const candidateProfileAssets = pgTable("candidate_profile_assets", {
+  id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
+  candidateProfileId: bigint("candidate_profile_id", { mode: "number" })
+    .notNull()
+    .references(() => candidateProfiles.id, { onDelete: "cascade" }),
+  assetType: candidateProfileAssetTypeEnum("asset_type").notNull(),
+  bucketName: text("bucket_name").notNull().default("candidate-assets"),
+  storagePath: text("storage_path").notNull(),
+  originalFileName: text("original_file_name").notNull(),
+  mimeType: text("mime_type").notNull(),
+  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  assetStatus: candidateAssetStatusEnum("asset_status").notNull().default("uploaded"),
+  isActive: boolean("is_active").notNull().default(true),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+});
+
+export const candidateOnboardingSteps = pgTable("candidate_onboarding_steps", {
+  id: bigint("id", { mode: "number" }).generatedByDefaultAsIdentity().primaryKey(),
+  candidateProfileId: bigint("candidate_profile_id", { mode: "number" })
+    .notNull()
+    .references(() => candidateProfiles.id, { onDelete: "cascade" }),
+  stepKey: candidateOnboardingStepKeyEnum("step_key").notNull(),
+  status: candidateOnboardingStepStatusEnum("status").notNull().default("not_started"),
+  completedAt: timestamp("completed_at", { withTimezone: true, mode: "date" }),
+  skippedAt: timestamp("skipped_at", { withTimezone: true, mode: "date" }),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
 export const recruiterProfiles = pgTable("recruiter_profiles", {

@@ -1,7 +1,9 @@
 import { jsx } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { getMe, provisionUser } from "@/api/auth";
+import { provisionUser } from "@/api/auth";
+import { appUserQueryOptions } from "@/api/auth/hooks";
 import { useAuth } from "@/auth/auth-context";
 import { getRouteFromAppUser, getRouteFromProvisioningNextStep } from "@/lib/auth-routing";
 import { getSupabaseClient } from "@/lib/supabase";
@@ -12,6 +14,7 @@ function AuthPage() {
   const search = useSearch({ from: "/auth" });
   const auth = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [errorMessage, setErrorMessage] = useState(null);
   const [authOutcome, setAuthOutcome] = useState(null);
   const autoProvisionAttemptRef = useRef(null);
@@ -121,7 +124,7 @@ function AuthPage() {
         throw error;
       }
       const accessToken = data.session.access_token;
-      const existingAppUser = await getMe(accessToken);
+      const existingAppUser = await queryClient.fetchQuery(appUserQueryOptions(accessToken));
       if (existingAppUser.user.platformRole) {
         auth.setAppUser(existingAppUser);
         const destination2 = getRouteFromAppUser(existingAppUser);
