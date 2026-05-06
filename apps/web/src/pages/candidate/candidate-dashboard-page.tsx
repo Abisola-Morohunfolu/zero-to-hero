@@ -62,9 +62,7 @@ export function CandidateDashboardPage() {
   return (
     <CandidateWorkspaceShell
       badge="Candidate dashboard"
-      description="This is the demo handoff state: a tighter summary of readiness, visibility, and the profile story a recruiter would scan first."
-      rail={<ProgressRail profile={profile} />}
-      title="Your candidate dashboard is now live."
+      rail={<ProgressRail currentStep="Dashboard" profile={profile} />}
       utilityAction={
         <Button asChild className="rounded-[4px] bg-[#d6ab54] px-5 text-[#11161b] hover:bg-[#c19846]">
           <Link to={AUTH_APP_ROUTES.candidateOnboarding}>Edit profile</Link>

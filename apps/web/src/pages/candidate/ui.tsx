@@ -7,12 +7,8 @@ import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import { formatVerificationStatus, formatVisibility } from "./shared";
-
 type CandidateWorkspaceShellProps = {
   badge: string;
-  title: string;
-  description: string;
   rail: ReactNode;
   utilityAction?: ReactNode;
   children: ReactNode;
@@ -20,8 +16,6 @@ type CandidateWorkspaceShellProps = {
 
 export function CandidateWorkspaceShell({
   badge,
-  title,
-  description,
   rail,
   utilityAction,
   children,
@@ -69,19 +63,8 @@ export function CandidateWorkspaceShell({
           </div>
         </header>
 
-        <div className="grid flex-1 gap-6 py-6 lg:grid-cols-[300px_minmax(0,1fr)] xl:gap-8">
-          <aside className="lg:sticky lg:top-6 lg:h-fit">
-            <div className="space-y-5 border border-[#24323d] bg-[#152028] p-6 transition-transform duration-200 hover:-translate-y-0.5">
-              <div className="space-y-3">
-                <h1 className="font-display text-[2.2rem] leading-[1.05] tracking-[-0.04em] text-white sm:text-[2.65rem]">
-                  {title}
-                </h1>
-                <p className="text-sm leading-7 text-[#99adb9]">{description}</p>
-              </div>
-              {rail}
-            </div>
-          </aside>
-
+        <div className="flex flex-1 flex-col gap-5 py-5">
+          {rail}
           <section className="border border-[#24323d] bg-[#f7f1e7] text-[#1b1814]">{children}</section>
         </div>
       </div>
@@ -89,21 +72,14 @@ export function CandidateWorkspaceShell({
   );
 }
 
-function RailMetric({ label, value, tone = "default" }: { label: string; value: string; tone?: "default" | "accent" }) {
-  return (
-    <div className="border-t border-[#22313a] pt-4 first:border-t-0 first:pt-0">
-      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#6f8694]">{label}</p>
-      <p className={cn("mt-2 text-base text-[#d6e3eb]", tone === "accent" && "text-[#f0cb7a]")}>{value}</p>
-    </div>
-  );
-}
-
 export function ProgressRail({
   profile,
+  currentStep,
   previewPercent,
   previewCompletedFields,
 }: {
   profile: CandidateProfile | null;
+  currentStep?: string;
   previewPercent?: number;
   previewCompletedFields?: number;
 }) {
@@ -112,36 +88,23 @@ export function ProgressRail({
     previewCompletedFields ?? Math.round(((profile?.profileCompletionPercent ?? 0) / 100) * 8);
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#6f8694]">
-              Profile completion
-            </p>
-            <p className="mt-2 font-display text-4xl tracking-[-0.04em] text-white">{activePercent}%</p>
-          </div>
-          <p className="text-sm text-[#9ab0bf]">{activeCompletedFields}/8 core signals</p>
+    <div className="border border-[#24323d] bg-[#152028] px-4 py-4 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#6f8694]">
+            Profile completion
+          </p>
+          {currentStep ? <p className="mt-1 text-sm text-[#d6e3eb]">{currentStep}</p> : null}
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-[#0f171d]">
-          <div
-            className="h-full bg-[#d6ab54] transition-[width] duration-500 ease-out"
-            style={{ width: `${activePercent}%` }}
-          />
-        </div>
+        <p className="text-sm text-[#9ab0bf]">
+          <span className="font-display text-2xl leading-none text-white">{activePercent}%</span>
+          <span className="ml-3">{activeCompletedFields}/8 core signals</span>
+        </p>
       </div>
-
-      <div className="space-y-3">
-        <RailMetric label="Verification" value={profile ? formatVerificationStatus(profile.verificationStatus) : "Loading"} />
-        <RailMetric
-          label="Visibility"
-          tone={profile?.visibility === "recruiters_only" ? "accent" : "default"}
-          value={profile ? formatVisibility(profile.visibility) : "Loading"}
-        />
-        <RailMetric
-          label="Opportunity status"
-          tone={profile?.isOpenToOpportunities ? "accent" : "default"}
-          value={profile ? (profile.isOpenToOpportunities ? "Open to opportunities" : "Paused") : "Loading"}
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#0f171d]">
+        <div
+          className="h-full bg-[#d6ab54] transition-[width] duration-500 ease-out"
+          style={{ width: `${activePercent}%` }}
         />
       </div>
     </div>

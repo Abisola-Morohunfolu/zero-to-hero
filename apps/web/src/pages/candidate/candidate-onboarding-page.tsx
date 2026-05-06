@@ -55,7 +55,6 @@ export function CandidateOnboardingPage() {
   const candidateAssets = profileQuery.data?.candidateAssets ?? [];
   const activeCv = getActiveAsset(candidateAssets, "cv");
   const activeIntroVideo = getActiveAsset(candidateAssets, "intro_video");
-  const profileAssetsStep = profileQuery.data?.candidateOnboardingSteps.profileAssets.status ?? "not_started";
   const {
     control,
     register,
@@ -178,9 +177,14 @@ export function CandidateOnboardingPage() {
   return (
     <CandidateWorkspaceShell
       badge="Candidate onboarding"
-      description="Fill the profile signals recruiters actually use in a first pass. The dashboard unlocks once the core basics are complete."
-      rail={<ProgressRail profile={profile} previewCompletedFields={completionPreview.completedFields} previewPercent={completionPreview.percent} />}
-      title="Build the candidate story recruiters can scan quickly."
+      rail={
+        <ProgressRail
+          currentStep={activeStep === "profile" ? "Step 1: Profile basics" : "Step 2: CV and intro video"}
+          profile={profile}
+          previewCompletedFields={completionPreview.completedFields}
+          previewPercent={completionPreview.percent}
+        />
+      }
       utilityAction={
         auth.appUser?.candidateProfile?.onboardingStatus === "completed" ? (
           <Button asChild className="rounded-[4px] bg-[#d6ab54] px-5 text-[#11161b] hover:bg-[#c19846]">
@@ -205,11 +209,7 @@ export function CandidateOnboardingPage() {
             <div className="max-w-3xl space-y-8">
               <div className="space-y-3">
                 <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#8c7341]">
-                  Candidate profile basics
-                </p>
-                <p className="max-w-2xl text-sm leading-7 text-[#675f54]">
-                  This pass focuses on the profile details that determine whether your account looks coherent,
-                  searchable, and recruiter-ready in a quick demo.
+                  {activeStep === "profile" ? "Candidate profile basics" : "CV and intro video"}
                 </p>
               </div>
 
@@ -226,7 +226,7 @@ export function CandidateOnboardingPage() {
               <div className="grid gap-3 md:grid-cols-2">
                 <button
                   className={cn(
-                    "border px-4 py-4 text-left transition-colors",
+                    "flex items-center justify-between gap-4 border px-4 py-3 text-left transition-colors",
                     activeStep === "profile"
                       ? "border-[#b27c17] bg-[#f7e7ba] text-[#1b1814]"
                       : "border-[#dacfbf] bg-white text-[#675f54] hover:border-[#b27c17]/60",
@@ -234,15 +234,12 @@ export function CandidateOnboardingPage() {
                   onClick={() => setActiveStep("profile")}
                   type="button"
                 >
-                  <span className="block text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8c7341]">
-                    Step 1
-                  </span>
-                  <span className="mt-2 block text-base font-semibold">Profile basics</span>
-                  <span className="mt-1 block text-sm leading-6">Required for dashboard routing.</span>
+                  <span className="text-sm font-semibold">Step 1</span>
+                  <span className="text-sm">Profile basics</span>
                 </button>
                 <button
                   className={cn(
-                    "border px-4 py-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                    "flex items-center justify-between gap-4 border px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60",
                     activeStep === "assets"
                       ? "border-[#b27c17] bg-[#f7e7ba] text-[#1b1814]"
                       : "border-[#dacfbf] bg-white text-[#675f54] hover:border-[#b27c17]/60",
@@ -251,13 +248,8 @@ export function CandidateOnboardingPage() {
                   onClick={() => setActiveStep("assets")}
                   type="button"
                 >
-                  <span className="block text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8c7341]">
-                    Step 2
-                  </span>
-                  <span className="mt-2 block text-base font-semibold">CV and intro video</span>
-                  <span className="mt-1 block text-sm leading-6">
-                    Optional, currently {profileAssetsStep.replace(/_/g, " ")}.
-                  </span>
+                  <span className="text-sm font-semibold">Step 2</span>
+                  <span className="text-sm">CV and intro video</span>
                 </button>
               </div>
 
@@ -460,10 +452,6 @@ function AssetUploadStep({
       <div className="space-y-3">
         <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#8c7341]">
           Optional candidate assets
-        </p>
-        <p className="max-w-2xl text-sm leading-7 text-[#675f54]">
-          Save the files as private storage objects and keep only metadata in the application database. Candidates can
-          skip this step and return later from the dashboard.
         </p>
       </div>
 
