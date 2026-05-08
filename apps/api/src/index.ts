@@ -15,11 +15,17 @@ const app = express();
 const port = env.port;
 const allowedOrigins = env.allowedOrigins;
 
+function normalizeOrigin(origin: string) {
+  return origin.replace(/\/+$/, "");
+}
+
 app.use(express.json());
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      const normalizedOrigin = origin ? normalizeOrigin(origin) : origin;
+
+      if (!normalizedOrigin || allowedOrigins.length === 0 || allowedOrigins.includes(normalizedOrigin)) {
         callback(null, true);
         return;
       }

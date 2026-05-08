@@ -39,6 +39,7 @@ Required environment variables:
 Notes:
 
 - `CORS_ORIGIN` supports comma-separated values, so you can include both your Vercel preview domain and your production domain if needed.
+- Use bare origins in `CORS_ORIGIN`, for example `https://zero-to-hero-web.vercel.app`, not `https://zero-to-hero-web.vercel.app/`.
 - Use the Supabase pooler or direct Postgres connection string depending on your network setup and query profile.
 - Render is configured through [render.yaml](/Users/mac/Documents/projects/zero-to-hero-mvp/render.yaml) with `npm ci`, the API workspace build, and the `/health` HTTP check.
 - Health check endpoint: `/health`

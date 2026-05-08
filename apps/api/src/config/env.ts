@@ -1,8 +1,12 @@
 function readList(value: string | undefined) {
   return (value ?? "")
     .split(",")
-    .map((entry) => entry.trim())
+    .map((entry) => normalizeOrigin(entry.trim()))
     .filter(Boolean);
+}
+
+function normalizeOrigin(value: string) {
+  return value.replace(/\/+$/, "");
 }
 
 function readOptionalEnv(...names: string[]) {
