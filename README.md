@@ -47,11 +47,17 @@ npm run dev
 
 The web app defaults to `http://localhost:4000` for the API during local development.
 
-## Backend deployment on Render
+## Deployment
 
-The repo includes [render.yaml](/Users/mac/Documents/projects/zero-to-hero-mvp/render.yaml) for the API. The service builds from the workspace root and starts the Express app from `apps/api`.
+Recommended production shape:
 
-Set `CORS_ORIGIN` in Render to the deployed frontend URL before going live.
+- `apps/web` on Vercel
+- `apps/api` on Render
+- Supabase for Postgres, Auth, Storage, and migrations
+
+The repo includes [render.yaml](/Users/mac/Documents/projects/zero-to-hero-mvp/render.yaml) for the API and [apps/web/vercel.json](/Users/mac/Documents/projects/zero-to-hero-mvp/apps/web/vercel.json) for SPA routing on Vercel.
+
+Deployment steps and environment variables are documented in [docs/deployment.md](/Users/mac/Documents/projects/zero-to-hero-mvp/docs/deployment.md).
 
 ## Product references
 

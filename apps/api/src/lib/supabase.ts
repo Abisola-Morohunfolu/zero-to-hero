@@ -38,7 +38,7 @@ export function getSupabaseAuthClient() {
 
 export function getSupabaseAdminClient() {
   if (!env.supabaseSecretKey) {
-    throw new Error("Supabase admin access is not configured. Set SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY.");
+    throw new Error("Supabase admin access is not configured. Set SUPABASE_SERVICE_ROLE_KEY or SUPABASE_SECRET_KEY.");
   }
 
   adminClient ??= createServerClient(env.supabaseSecretKey);

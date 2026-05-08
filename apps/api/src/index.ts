@@ -4,6 +4,8 @@ import cors from "cors";
 import express from "express";
 
 import { env } from "./config/env";
+import { checkDatabaseHealth, isDatabaseConfigured } from "./db/client";
+import { hasSupabaseAdminCredentials, isSupabaseConfigured } from "./lib/supabase";
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 import { candidateRouter } from "./routes/candidate";
@@ -101,12 +103,54 @@ app.get("/", (_request, response) => {
 });
 
 app.get("/health", (_request, response) => {
-  response.json({
-    service: "zero-to-hero-api",
-    status: "ok",
-    timestamp: new Date().toISOString(),
-    port,
-  });
+  const timestamp = new Date().toISOString();
+  const authConfigured = isSupabaseConfigured();
+  const adminConfigured = hasSupabaseAdminCredentials();
+  const databaseConfigured = isDatabaseConfigured();
+
+  if (!authConfigured || !adminConfigured || !databaseConfigured) {
+    response.status(503).json({
+      service: "zero-to-hero-api",
+      status: "degraded",
+      timestamp,
+      port,
+      checks: {
+        supabaseAuth: authConfigured,
+        supabaseAdmin: adminConfigured,
+        database: databaseConfigured,
+      },
+    });
+    return;
+  }
+
+  void checkDatabaseHealth()
+    .then(() => {
+      response.json({
+        service: "zero-to-hero-api",
+        status: "ok",
+        timestamp,
+        port,
+        checks: {
+          supabaseAuth: true,
+          supabaseAdmin: true,
+          database: true,
+        },
+      });
+    })
+    .catch((error) => {
+      console.error("health check database probe failed", error);
+      response.status(503).json({
+        service: "zero-to-hero-api",
+        status: "degraded",
+        timestamp,
+        port,
+        checks: {
+          supabaseAuth: true,
+          supabaseAdmin: true,
+          database: false,
+        },
+      });
+    });
 });
 
 app.get("/api/bootstrap", (_request, response) => {

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 
@@ -43,6 +44,10 @@ export function getDatabasePool() {
 export function getDatabase() {
   db ??= drizzle(getDatabasePool(), { schema });
   return db;
+}
+
+export async function checkDatabaseHealth() {
+  await getDatabase().execute(sql`select 1`);
 }
 
 export async function withDatabaseTransaction<T>(run: (tx: DatabaseTransaction) => Promise<T>) {
