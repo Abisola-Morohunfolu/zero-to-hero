@@ -26,6 +26,7 @@ export function AuthPage() {
   const emailRedirectTo =
     typeof window === "undefined" ? undefined : `${window.location.origin}/auth?role=${selectedRole}&mode=login`;
   const activeErrorMessage = errorMessage ?? auth.errorMessage;
+  const existingDestination = auth.appUser ? getRouteFromAppUser(auth.appUser) : null;
 
   useEffect(() => {
     if (auth.status !== "authenticated" || !auth.appUser || !auth.accessToken) {
@@ -79,6 +80,10 @@ export function AuthPage() {
     autoProvisionAttemptRef.current = null;
     void navigate({ to: destination });
   }, [auth.accessToken, auth.appUser, auth.setAppUser, auth.status, navigate, selectedRole]);
+
+  if (auth.status === "authenticated" && auth.appUser && existingDestination) {
+    return null;
+  }
 
   async function handleSignup(values: SignupFormValues) {
     const trimmedEmail = values.email.trim();

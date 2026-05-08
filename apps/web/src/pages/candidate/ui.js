@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState } from "react";
+import { forwardRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/auth/auth-context";
 import { Button } from "@/components/ui/button";
@@ -28,12 +28,14 @@ export function ProgressRail({ profile, currentStep, previewPercent, previewComp
 export function FieldShell({ label, hint, children, }) {
     return (_jsxs("label", { className: "block space-y-2", children: [_jsxs("div", { className: "space-y-1", children: [_jsx("span", { className: "block text-sm font-medium text-[#211d18]", children: label }), hint ? _jsx("p", { className: "text-sm leading-6 text-[#6f665b]", children: hint }) : null] }), children] }));
 }
-export function SelectField(props) {
-    return (_jsx("select", { ...props, className: cn("flex h-11 w-full rounded-none border border-[#d4cabb] bg-white px-4 text-base text-[#1e1b15] outline-none transition-colors focus:border-[#b27c17] focus:ring-2 focus:ring-[#b27c17]/15", props.className) }));
-}
-export function TextAreaField(props) {
-    return (_jsx("textarea", { ...props, className: cn("flex min-h-[176px] w-full rounded-none border border-[#d4cabb] bg-white px-4 py-3 text-base text-[#1e1b15] outline-none transition-colors placeholder:text-[#6b7280] focus:border-[#b27c17] focus:ring-2 focus:ring-[#b27c17]/15", props.className) }));
-}
+export const SelectField = forwardRef(({ className, ...props }, ref) => {
+    return (_jsx("select", { ...props, className: cn("flex h-11 w-full rounded-none border border-[#d4cabb] bg-white px-4 text-base text-[#1e1b15] outline-none transition-colors focus:border-[#b27c17] focus:ring-2 focus:ring-[#b27c17]/15", className), ref: ref }));
+});
+SelectField.displayName = "SelectField";
+export const TextAreaField = forwardRef(({ className, ...props }, ref) => {
+    return (_jsx("textarea", { ...props, className: cn("flex min-h-[176px] w-full rounded-none border border-[#d4cabb] bg-white px-4 py-3 text-base text-[#1e1b15] outline-none transition-colors placeholder:text-[#6b7280] focus:border-[#b27c17] focus:ring-2 focus:ring-[#b27c17]/15", className), ref: ref }));
+});
+TextAreaField.displayName = "TextAreaField";
 export function InsightRow({ icon, title, detail, tone = "default", }) {
     return (_jsxs("div", { className: cn("flex gap-3 border-t border-[#dacfbf] py-4 first:border-t-0 first:pt-0 transition-colors duration-200 hover:text-[#11161b]", tone === "accent" && "text-[#5d4310]"), children: [_jsx("div", { className: "mt-1 text-[#b27c17]", children: icon }), _jsxs("div", { className: "space-y-1", children: [_jsx("p", { className: "text-sm font-semibold text-[#211d18]", children: title }), _jsx("p", { className: "text-sm leading-6 text-[#675f54]", children: detail })] })] }));
 }

@@ -1,5 +1,5 @@
 import type { ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
-import { useState } from "react";
+import { forwardRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import type { CandidateProfile } from "@/api/candidate";
@@ -131,29 +131,39 @@ export function FieldShell({
   );
 }
 
-export function SelectField(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return (
-    <select
-      {...props}
-      className={cn(
-        "flex h-11 w-full rounded-none border border-[#d4cabb] bg-white px-4 text-base text-[#1e1b15] outline-none transition-colors focus:border-[#b27c17] focus:ring-2 focus:ring-[#b27c17]/15",
-        props.className,
-      )}
-    />
-  );
-}
+export const SelectField = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
+  ({ className, ...props }, ref) => {
+    return (
+      <select
+        {...props}
+        className={cn(
+          "flex h-11 w-full rounded-none border border-[#d4cabb] bg-white px-4 text-base text-[#1e1b15] outline-none transition-colors focus:border-[#b27c17] focus:ring-2 focus:ring-[#b27c17]/15",
+          className,
+        )}
+        ref={ref}
+      />
+    );
+  },
+);
 
-export function TextAreaField(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return (
-    <textarea
-      {...props}
-      className={cn(
-        "flex min-h-[176px] w-full rounded-none border border-[#d4cabb] bg-white px-4 py-3 text-base text-[#1e1b15] outline-none transition-colors placeholder:text-[#6b7280] focus:border-[#b27c17] focus:ring-2 focus:ring-[#b27c17]/15",
-        props.className,
-      )}
-    />
-  );
-}
+SelectField.displayName = "SelectField";
+
+export const TextAreaField = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
+  ({ className, ...props }, ref) => {
+    return (
+      <textarea
+        {...props}
+        className={cn(
+          "flex min-h-[176px] w-full rounded-none border border-[#d4cabb] bg-white px-4 py-3 text-base text-[#1e1b15] outline-none transition-colors placeholder:text-[#6b7280] focus:border-[#b27c17] focus:ring-2 focus:ring-[#b27c17]/15",
+          className,
+        )}
+        ref={ref}
+      />
+    );
+  },
+);
+
+TextAreaField.displayName = "TextAreaField";
 
 export function InsightRow({
   icon,
