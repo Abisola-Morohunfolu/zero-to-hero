@@ -20,9 +20,7 @@ import {
   buildFormValues,
   buildPreviewProfile,
   careerStageOptions,
-  completionFieldLabels,
   getCompletionPreview,
-  getMissingProfileSignals,
   type CandidateProfileFormValues,
   visibilityOptions,
   workAuthorizationOptions,
@@ -87,7 +85,7 @@ export function CandidateOnboardingPage() {
     careerStage: formValues.careerStage ?? "",
     visibility: formValues.visibility ?? "private",
     isOpenToOpportunities: formValues.isOpenToOpportunities ?? true,
-  });
+  }, candidateAssets);
 
   useEffect(() => {
     if (!profile) {
@@ -97,9 +95,7 @@ export function CandidateOnboardingPage() {
     reset(buildFormValues(profile));
   }, [profile, reset]);
 
-  const missingSignalCount = profile ? getMissingProfileSignals(profile).length : 8;
   const previewProfile = buildPreviewProfile(profile, formValues, completionPreview.percent);
-  const previewMissingSignals = getMissingProfileSignals(previewProfile);
   const isProfileStepComplete = profile?.onboardingStatus === "completed" || completionPreview.percent === 100;
 
   const onSubmit = handleSubmit(async (values) => {
@@ -181,7 +177,6 @@ export function CandidateOnboardingPage() {
         <ProgressRail
           currentStep={activeStep === "profile" ? "Step 1: Profile basics" : "Step 2: CV and intro video"}
           profile={profile}
-          previewCompletedFields={completionPreview.completedFields}
           previewPercent={completionPreview.percent}
         />
       }
@@ -376,48 +371,7 @@ export function CandidateOnboardingPage() {
                 />
               )}
             </div>
-          </div>
-
-          <aside className="bg-[#efe4d2] p-8">
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#8c7341]">What unlocks the demo</p>
-                <p className="text-sm leading-7 text-[#675f54]">
-                  The dashboard becomes the default route as soon as the core profile fields are complete.
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                {Object.entries(completionFieldLabels).map(([field, label]) => {
-                  const isComplete = !previewMissingSignals.includes(label);
-
-                  return (
-                    <div
-                      key={field}
-                      className={cn(
-                        "flex items-center justify-between border-t border-[#dacfbf] py-3 first:border-t-0 transition-transform duration-200 hover:translate-x-1",
-                        isComplete ? "text-[#1b1814]" : "text-[#746b5f]",
-                      )}
-                    >
-                      <span className="text-sm">{label}</span>
-                      <span className={cn("text-xs font-semibold uppercase tracking-[0.16em]", isComplete ? "text-[#8c7341]" : "text-[#9c9388]")}>
-                        {isComplete ? "Ready" : "Missing"}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="space-y-2 border-t border-[#dacfbf] pt-5">
-                <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#8c7341]">Current state</p>
-                <p className="text-sm leading-7 text-[#675f54]">
-                  {missingSignalCount === 0
-                    ? "Your profile already has the baseline information needed for the demo dashboard."
-                    : `Right now ${missingSignalCount} core signal${missingSignalCount === 1 ? "" : "s"} are still missing from the saved profile.`}
-                </p>
-              </div>
-            </div>
-          </aside>
+          </div>  
         </div>
       )}
     </CandidateWorkspaceShell>

@@ -51,7 +51,7 @@ export function CandidateDashboardPage() {
       : [
           ...missingSignals.map((item) => `Add ${item.toLowerCase()} to complete the recruiter-facing summary.`),
           ...(activeCv ? [] : ["Upload a CV when you want recruiters to review the full work history behind the profile."]),
-          ...(activeIntroVideo ? [] : ["Add an optional intro video to give recruiters context beyond the written summary."]),
+          ...(activeIntroVideo ? [] : ["Add an intro video to give recruiters context beyond the written summary."]),
           ...(profile.visibility === "private" ? ["Switch visibility to recruiters only when you want the profile to be discoverable."] : []),
           ...(!profile.isOpenToOpportunities ? ["Mark yourself open to opportunities so recruiters know outreach is welcome."] : []),
           ...(profile.verificationStatus !== "approved"
@@ -71,6 +71,7 @@ export function CandidateDashboardPage() {
     >
       {profileQuery.isLoading ? (
         <EmptyState description="We are loading the latest candidate summary and readiness signals." title="Loading dashboard" />
+      
       ) : profileQuery.isError ? (
         <EmptyState
           description={profileQuery.error instanceof Error ? profileQuery.error.message : "The candidate dashboard could not be loaded."}
@@ -94,26 +95,6 @@ export function CandidateDashboardPage() {
                   <p className="max-w-2xl text-sm leading-7 text-[#675f54]">
                     {profile.bio ??
                       "Add a concise professional summary so recruiters understand your context, strengths, and direction at a glance."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="border border-[#dacfbf] bg-white p-5">
-                  <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8c7341]">Completion</p>
-                  <p className="mt-3 font-display text-5xl tracking-[-0.05em] text-[#11161b]">
-                    {profile.profileCompletionPercent}%
-                  </p>
-                  <p className="mt-2 text-sm leading-6 text-[#675f54]">
-                    The baseline profile fields needed for routing and recruiter readability.
-                  </p>
-                </div>
-
-                <div className="border border-[#dacfbf] bg-[#efe4d2] p-5">
-                  <p className="text-[0.72rem] font-semibold uppercase tracking-[0.16em] text-[#8c7341]">Readiness</p>
-                  <p className="mt-3 font-display text-5xl tracking-[-0.05em] text-[#11161b]">{profile.readinessScore}%</p>
-                  <p className="mt-2 text-sm leading-6 text-[#675f54]">
-                    A quick confidence signal for how complete the current demo profile looks.
                   </p>
                 </div>
               </div>
@@ -169,9 +150,6 @@ export function CandidateDashboardPage() {
             <div className="space-y-8">
               <div className="space-y-2">
                 <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#8c7341]">Next actions</p>
-                <p className="text-sm leading-7 text-[#675f54]">
-                  The dashboard keeps the remaining demo gaps obvious instead of hiding them behind completed routing.
-                </p>
               </div>
 
               <div className="space-y-1">
@@ -202,16 +180,12 @@ export function CandidateDashboardPage() {
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4 border border-[#dacfbf] bg-[#f7f1e7] px-4 py-3 text-sm">
-                    <span>Default route</span>
-                    <span className="font-semibold text-[#11161b]">Dashboard unlocked</span>
-                  </div>
-                  <div className="flex items-center justify-between gap-4 border border-[#dacfbf] bg-[#f7f1e7] px-4 py-3 text-sm">
                     <span>CV</span>
-                    <span className="font-semibold text-[#11161b]">{activeCv ? "Uploaded" : "Optional"}</span>
+                    <span className="font-semibold text-[#11161b]">{activeCv ? "Uploaded" : "Required"}</span>
                   </div>
                   <div className="flex items-center justify-between gap-4 border border-[#dacfbf] bg-[#f7f1e7] px-4 py-3 text-sm">
                     <span>Intro video</span>
-                    <span className="font-semibold text-[#11161b]">{activeIntroVideo ? "Uploaded" : "Optional"}</span>
+                    <span className="font-semibold text-[#11161b]">{activeIntroVideo ? "Uploaded" : "Required"}</span>
                   </div>
                 </div>
               </div>
@@ -247,7 +221,7 @@ function AssetStatusPanel({
             </>
           ) : (
             <p className="text-sm leading-6 text-[#675f54]">
-              {isCv ? "Not uploaded yet. Candidates can add it from onboarding." : "Optional and skippable."}
+              {isCv ? "Not uploaded yet. Candidates can add it from onboarding." : "Required."}
             </p>
           )}
         </div>

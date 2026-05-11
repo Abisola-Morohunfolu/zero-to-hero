@@ -1,6 +1,7 @@
 import type {
   CandidateCareerStage,
   CandidateProfile,
+  CandidateProfileAsset,
   CandidateProfileVisibility,
   CandidateWorkAuthorizationStatus,
 } from "@/api/candidate";
@@ -73,8 +74,8 @@ export function hasText(value: string | null | undefined) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-export function getCompletionPreview(values: CandidateProfileFormValues) {
-  const completedFields = (
+export function getCompletionPreview(values: CandidateProfileFormValues, assets?: CandidateProfileAsset[]) {
+  let completedFields = (
     [
       hasText(values.firstName),
       hasText(values.lastName),
@@ -87,10 +88,14 @@ export function getCompletionPreview(values: CandidateProfileFormValues) {
     ] as const
   ).filter(Boolean).length;
 
+  if (assets?.length) {
+    completedFields += assets.filter((asset) => asset.isActive).length;
+  }
+
   return {
     completedFields,
-    totalFields: 8,
-    percent: Math.round((completedFields / 8) * 100),
+    totalFields: 10,
+    percent: Math.round((completedFields / 10) * 100),
   };
 }
 

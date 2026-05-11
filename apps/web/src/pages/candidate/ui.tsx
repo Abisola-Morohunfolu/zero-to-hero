@@ -76,16 +76,12 @@ export function ProgressRail({
   profile,
   currentStep,
   previewPercent,
-  previewCompletedFields,
 }: {
   profile: CandidateProfile | null;
   currentStep?: string;
   previewPercent?: number;
-  previewCompletedFields?: number;
 }) {
   const activePercent = previewPercent ?? profile?.profileCompletionPercent ?? 0;
-  const activeCompletedFields =
-    previewCompletedFields ?? Math.round(((profile?.profileCompletionPercent ?? 0) / 100) * 8);
 
   return (
     <div className="border border-[#24323d] bg-[#152028] px-4 py-4 sm:px-5">
@@ -96,10 +92,6 @@ export function ProgressRail({
           </p>
           {currentStep ? <p className="mt-1 text-sm text-[#d6e3eb]">{currentStep}</p> : null}
         </div>
-        <p className="text-sm text-[#9ab0bf]">
-          <span className="font-display text-2xl leading-none text-white">{activePercent}%</span>
-          <span className="ml-3">{activeCompletedFields}/8 core signals</span>
-        </p>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-[#0f171d]">
         <div
